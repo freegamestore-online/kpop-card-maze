@@ -1,7 +1,10 @@
 import { ARTISTS, KIND_LABEL } from "../lib/artists";
-import { CardArt } from "./CardArt";
+import { CardPicture } from "./CardPicture";
 
-export function ArtistCard({ index, owned }: { index: number; owned: boolean }) {
+const FRAME = "flex aspect-5/7 w-full flex-col overflow-hidden rounded-xl border-2 border-ink bg-panel text-ink";
+
+/** With `onOpen`, an owned card is a button that opens it up close. */
+export function ArtistCard({ index, owned, onOpen }: { index: number; owned: boolean; onOpen?: () => void }) {
   const artist = ARTISTS[index];
   if (!artist) return null;
   if (!owned) {
@@ -12,15 +15,22 @@ export function ArtistCard({ index, owned }: { index: number; owned: boolean }) 
       </div>
     );
   }
-  return (
-    <div className="flex aspect-5/7 flex-col overflow-hidden rounded-xl border-2 border-ink bg-panel text-ink">
-      <CardArt index={index} />
-      <div className="p-2 text-xs leading-tight">
+  const face = (
+    <>
+      <CardPicture index={index} />
+      <span className="block p-2 text-left text-xs leading-tight">
         <b className="mb-0.5 block font-display text-sm leading-tight wrap-anywhere">{artist.name}</b>
         {KIND_LABEL[artist.kind]}, {artist.debut}
         <br />
         {artist.song}
-      </div>
-    </div>
+      </span>
+    </>
+  );
+  return onOpen ? (
+    <button type="button" aria-label={`Open the ${artist.name} card`} onClick={onOpen} className={`${FRAME} cursor-pointer`}>
+      {face}
+    </button>
+  ) : (
+    <div className={FRAME}>{face}</div>
   );
 }

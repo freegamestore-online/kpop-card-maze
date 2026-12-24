@@ -43,7 +43,7 @@ export const ARTISTS: readonly Artist[] = [
   row("girl", "NewJeans", 2022, "Ditto"),
   row("girl", "FIFTY FIFTY", 2022, "Cupid"),
   row("girl", "KISS OF LIFE", 2023, "Sticky"),
-  row("girl", "BABYMONSTER", 2023, "Sheesh"),
+  row("girl", "BABYMONSTER", 2024, "Sheesh"),
   row("girl", "ILLIT", 2024, "Magnetic"),
   row("girl", "MEOVV", 2024, "Meow"),
   row("girl", "Hearts2Hearts", 2025, "The Chase"),
