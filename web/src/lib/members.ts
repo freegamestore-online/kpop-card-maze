@@ -1,5 +1,7 @@
+import { ARTISTS } from "./artists";
 import type { Credit } from "./credits";
 import { GROUPS_A } from "./members-a";
+import { GROUPS_B } from "./members-b";
 
 /** The most famous years of a group. Every member photo of the group was taken in these years. */
 export interface Era {
@@ -34,7 +36,10 @@ export const memberPhoto = (member: Member): string | null => FILES[`../photos/m
 
 export const membersOf = (group: string): readonly Member[] => MEMBERS.filter((member) => member.group === group);
 
-const GROUPS: readonly MemberGroup[] = GROUPS_A;
+/** Only groups that are in the game: a group taken out of ARTISTS takes its members along. */
+const GROUPS: readonly MemberGroup[] = [...GROUPS_A, ...GROUPS_B].filter(({ group }) =>
+  ARTISTS.some(({ name }) => name === group),
+);
 
 export const ERAS: Readonly<Record<string, Era>> = Object.fromEntries(
   GROUPS.map(({ group, from, to, known }) => [group, { from, to, known }]),

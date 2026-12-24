@@ -15,3 +15,8 @@ No open photo from those years clearly shows them alone:
 - Joshua (SEVENTEEN): nearest are September 25, 2021 and March 30, 2024
 - Mingyu (SEVENTEEN): nearest alone are September 25, 2021 and March 14, 2024; a 2022 photo shows two members and does not say who is who
 - Yeosang (ATEEZ): the open photo from August 3, 2024 shows a row of people and does not say which one
+- Taeil (NCT 127): nearest is May 24, 2019
+- Iroha (ILLIT): nearest is August 27, 2026
+- Pharita, Ahyeon and Rora (BABYMONSTER): nearest are from August and September 2026
+- Kyungmin (TWS), Sungjin and Wonpil (DAY6), Sooin and Narin (MEOVV): no open photo of them alone found
+- FIFTY FIFTY as they were for "Cupid" in 2023: only Keena has an open photo alone, so the cards show the members of 2024 and 2025
