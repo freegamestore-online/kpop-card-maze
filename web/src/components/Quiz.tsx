@@ -133,7 +133,8 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
 function toGo(streak: number, complete: boolean): string {
   if (complete) return "You have every card. Keep playing for the fun of it.";
   const left = STREAK - streak;
-  if (left > 1) return `${left} right answers in a row win a card.`;
+  if (left === STREAK) return `${left} right answers in a row win a card.`;
+  if (left > 1) return `${left} more right answers in a row win a card.`;
   if (left === 1) return "One more right answer wins a card.";
   return "Your streak is on. Every right answer wins a card.";
 }
