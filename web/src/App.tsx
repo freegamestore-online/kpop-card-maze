@@ -24,11 +24,11 @@ export default function App() {
           }
           about={
             <p>
-              An unofficial fan game with original card art, free on{" "}
+              An unofficial fan game, free on{" "}
               <a className="text-accent underline" href="https://freegamestore.online">
                 FreeGameStore
               </a>
-              . It is not connected to any artist or label.
+              . It is not connected to any artist or label. Card photos come from Wikimedia Commons; their credits and licenses are in the binder, under Photo credits.
             </p>
           }
         />
