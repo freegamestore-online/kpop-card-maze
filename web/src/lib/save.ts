@@ -1,4 +1,4 @@
-import { ARTISTS } from "./artists";
+import { CARDS } from "./cards";
 import { CATEGORIES, type Category, findQuestion, inCategory, LIMIT, openCategory, type Round, type Save, SET, SKIPS } from "./quiz";
 
 const KEY = "kpop-card-maze-save";
@@ -21,8 +21,8 @@ export function loadSave(): Save {
   } catch {
     // Nothing readable is saved, so this is a new game.
   }
-  const names: readonly unknown[] = Array.isArray(raw.cards) ? raw.cards : [];
-  const cards = ARTISTS.map((a) => a.name).filter((n) => names.includes(n));
+  const ids: readonly unknown[] = Array.isArray(raw.cards) ? raw.cards : [];
+  const cards = CARDS.map((c) => c.id).filter((id) => ids.includes(id));
   const seen = (Array.isArray(raw.seen) ? raw.seen : []).filter((t): t is string => typeof t === "string" && !!findQuestion(t));
   const round = readRound(raw.round);
   const category = CATEGORIES.find((c) => c.id === raw.category)?.id ?? "mix";

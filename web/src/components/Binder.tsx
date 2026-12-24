@@ -1,15 +1,18 @@
 import { GameButton, GameConfirm, GameModal } from "@freegamestore/games";
 import { useState } from "react";
-import { ARTISTS, KIND_LABEL, type Kind } from "../lib/artists";
-import { photoOf } from "../lib/photos";
+import type { Kind } from "../lib/artists";
+import { CARDS } from "../lib/cards";
 import { MISSES, SET } from "../lib/quiz";
-import { ArtistCard } from "./ArtistCard";
+import { ArtistCard, MissingCard } from "./ArtistCard";
 import { CardDetail } from "./CardDetail";
 import { CardPicture } from "./CardPicture";
 import { PhotoCredit } from "./PhotoCredit";
 
-const TABS: readonly { id: Kind | "all"; label: string }[] = [
+type Tab = Kind | "all" | "member";
+
+const TABS: readonly { id: Tab; label: string }[] = [
   { id: "all", label: "All" },
+  { id: "member", label: "Members" },
   { id: "girl", label: "Girl groups" },
   { id: "boy", label: "Boy groups" },
   { id: "solo", label: "Soloists" },
@@ -34,21 +37,16 @@ interface Props {
 }
 
 export function Binder({ cards, view, onView, onClose, onReset }: Props) {
-  const [tab, setTab] = useState<Kind | "all">("all");
+  const [tab, setTab] = useState<Tab>("all");
   const [asking, setAsking] = useState(false);
   /** The place, among the player's cards on this tab, of the one shown full screen. */
   const [open, setOpen] = useState<number | null>(null);
   const [credits, setCredits] = useState(false);
-  const shown = ARTISTS.map((artist, index) => ({ artist, index, owned: cards.includes(artist.name) }))
-    .filter(({ artist }) => tab === "all" || artist.kind === tab)
-    .sort((a, b) => Number(b.owned) - Number(a.owned) || a.artist.debut - b.artist.debut);
-  // The player's own cards come first, so a card has the same place in both.
-  const mine = shown.filter(({ owned }) => owned);
+  const shown = CARDS.filter((card) => tab === "all" || (tab === "member" ? card.member : card.kind === tab));
+  const owned = CARDS.filter((card) => cards.includes(card.id));
+  const mine = shown.filter((card) => owned.includes(card));
   // Only of cards the player has: the others are still a surprise.
-  const credited = ARTISTS.flatMap(({ name }) => {
-    const photo = cards.includes(name) ? photoOf(name) : null;
-    return photo ? [{ name, credit: photo.credit }] : [];
-  });
+  const credited = owned.flatMap(({ id, name, photo }) => (photo ? [{ id, name, credit: photo.credit }] : []));
   return (
     <section aria-label="Your binder" className="absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-panel p-4 text-ink">
       <div className="mx-auto max-w-4xl">
@@ -56,7 +54,7 @@ export function Binder({ cards, view, onView, onClose, onReset }: Props) {
           <div>
             <h2 className="font-display text-2xl font-extrabold">Your binder</h2>
             <p className="text-sm">
-              {cards.length} of {ARTISTS.length} cards
+              {cards.length} of {CARDS.length} cards
             </p>
           </div>
           <GameButton size="sm" onClick={onClose}>
@@ -65,7 +63,7 @@ export function Binder({ cards, view, onView, onClose, onReset }: Props) {
         </div>
         <div className="mt-3 h-3 overflow-hidden rounded-full bg-line">
           {/* dynamic: width follows the number of cards */}
-          <div className="h-full bg-accent" style={{ width: `${(cards.length / ARTISTS.length) * 100}%` }} />
+          <div className="h-full bg-accent" style={{ width: `${(cards.length / CARDS.length) * 100}%` }} />
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {VIEWS.map(({ id, label }) => (
@@ -88,27 +86,30 @@ export function Binder({ cards, view, onView, onClose, onReset }: Props) {
         </div>
         {view === "grid" ? (
           <div className="grid grid-cols-2 gap-3 min-[420px]:grid-cols-3 sm:grid-cols-5">
-            {shown.map(({ index, owned }, place) => (
-              <ArtistCard key={index} index={index} owned={owned} onOpen={() => setOpen(place)} />
+            {mine.map((card, place) => (
+              <ArtistCard key={card.id} card={card} onOpen={() => setOpen(place)} />
+            ))}
+            {Array.from({ length: shown.length - mine.length }, (_, i) => (
+              <MissingCard key={i} />
             ))}
           </div>
         ) : mine.length > 0 ? (
           <ul className="space-y-2">
-            {mine.map(({ artist, index }, place) => (
-              <li key={index}>
+            {mine.map((card, place) => (
+              <li key={card.id}>
                 <button
                   type="button"
                   onClick={() => setOpen(place)}
                   className="flex w-full cursor-pointer items-center gap-3 rounded-xl border-2 border-ink p-2 text-left"
                 >
                   <span className="flex size-16 shrink-0 flex-col overflow-hidden rounded-lg">
-                    <CardPicture index={index} />
+                    <CardPicture card={card} />
                   </span>
                   <span className="min-w-0 text-sm leading-snug">
-                    <b className="block font-display text-lg leading-tight wrap-anywhere">{artist.name}</b>
-                    {KIND_LABEL[artist.kind]}, {artist.debut}
+                    <b className="block font-display text-lg leading-tight wrap-anywhere">{card.name}</b>
+                    {card.lines[0]}
                     <br />
-                    {artist.song}
+                    {card.lines[1]}
                   </span>
                 </button>
               </li>
@@ -146,11 +147,11 @@ export function Binder({ cards, view, onView, onClose, onReset }: Props) {
         }}
         onCancel={() => setAsking(false)}
       />
-      {open !== null && <CardDetail cards={mine.map(({ index }) => index)} start={open} onClose={() => setOpen(null)} />}
+      {open !== null && <CardDetail cards={mine} start={open} onClose={() => setOpen(null)} />}
       <GameModal open={credits} onClose={() => setCredits(false)} title="Photo credits">
         <ul className="space-y-3 text-xs text-ink select-text">
-          {credited.map(({ name, credit }) => (
-            <li key={name}>
+          {credited.map(({ id, name, credit }) => (
+            <li key={id}>
               <b className="block text-sm">{name}</b>
               <PhotoCredit credit={credit} />
             </li>

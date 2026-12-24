@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
-import { ARTISTS } from "./lib/artists";
+import { CARDS } from "./lib/cards";
 import { findQuestion, inCategory, LIMIT, SET } from "./lib/quiz";
 
 beforeEach(() => localStorage.clear());
@@ -14,14 +14,15 @@ const question = () => {
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
 it("keeps the cards of an old save, and doesn't tell which ones are missing", () => {
-  localStorage.setItem("kpop-card-maze-save", JSON.stringify({ level: 4, cards: ["BLACKPINK", "not an artist"] }));
+  localStorage.setItem("kpop-card-maze-save", JSON.stringify({ level: 4, cards: ["BLACKPINK", "bts-rm", "not a card"] }));
   render(<App />);
-  expect(screen.getByRole("img", { name: `1 of ${ARTISTS.length} cards collected` })).toBeTruthy();
+  expect(screen.getByRole("img", { name: `2 of ${CARDS.length} cards collected` })).toBeTruthy();
   press("Binder");
-  expect(screen.getByText(`1 of ${ARTISTS.length} cards`)).toBeTruthy();
+  expect(screen.getByText(`2 of ${CARDS.length} cards`)).toBeTruthy();
   expect(screen.getByText("BLACKPINK")).toBeTruthy();
+  expect(screen.getByText("RM")).toBeTruthy();
   expect(screen.queryByText("TWICE")).toBeNull();
-  expect(screen.getAllByRole("img", { name: "Card not won yet" }).length).toBe(ARTISTS.length - 1);
+  expect(screen.getAllByRole("img", { name: "Card not won yet" }).length).toBe(CARDS.length - 2);
 });
 
 it("wins a card at the end of a good set", () => {
@@ -31,7 +32,7 @@ it("wins a card at the end of a good set", () => {
     fireEvent.click(screen.getByText(question().right));
     if (i < SET - 1) press("Next");
   }
-  expect(screen.getByRole("img", { name: `1 of ${ARTISTS.length} cards collected` })).toBeTruthy();
+  expect(screen.getByRole("img", { name: `1 of ${CARDS.length} cards collected` })).toBeTruthy();
   expect(screen.getByText(/^You won the .+ card!/)).toBeTruthy();
   press("New set");
   expect(question()).toBeTruthy();

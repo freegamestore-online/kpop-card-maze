@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { ARTISTS } from "../lib/artists";
-import { photoOf } from "../lib/photos";
+import { type Card, CARDS } from "../lib/cards";
 import { CardArt } from "./CardArt";
 
-/** The artist's photo, or the drawn art where there is none. */
-export function CardPicture({ index }: { index: number }) {
-  const photo = photoOf(ARTISTS[index]?.name ?? "");
+/** The card's photo, cropped to fill its frame, or the drawn art where there is none. */
+export function CardPicture({ card }: { card: Card }) {
+  const { photo } = card;
   const [broken, setBroken] = useState<string | null>(null);
-  if (!photo || photo.src === broken) return <CardArt index={index} />;
+  if (!photo || photo.src === broken) return <CardArt index={CARDS.indexOf(card)} />;
   return (
     <img
       src={photo.src}

@@ -1,6 +1,6 @@
 import { Confetti, GameButton, GameModal, useGameSounds } from "@freegamestore/games";
 import { useEffect, useRef, useState } from "react";
-import { ARTISTS } from "../lib/artists";
+import { CARDS, findCard } from "../lib/cards";
 import type { Question } from "../lib/questions";
 import { answer, CATEGORIES, findQuestion, LIMIT, MISSES, NEW_ROUND, openCategory, POINTS, type Round, type Save, SET, shuffle, skip, start } from "../lib/quiz";
 import { ArtistCard } from "./ArtistCard";
@@ -21,7 +21,7 @@ interface Outcome {
   round: Round;
   /** This was the last question of the set. */
   ended: boolean;
-  /** The card the set won. */
+  /** The id of the card the set won. */
   card: string | null;
 }
 
@@ -48,6 +48,7 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
   /** While a question is open, everything that could cover it is out of reach, and its clock never stops. */
   const open = turn !== null && turn.over === null;
   const over = turn?.over ?? null;
+  const won = over?.card ? findCard(over.card) : undefined;
   const round = over?.round ?? save.round ?? NEW_ROUND;
   const asked = round.right + round.wrong;
   const category = CATEGORIES.find((c) => c.id === save.category)?.label;
@@ -144,13 +145,13 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
               </div>
             ) : over?.ended ? (
               <div className={PANE}>
-                {over.card && (
+                {won && (
                   <div className="w-32 shrink-0 short:w-24">
-                    <ArtistCard index={ARTISTS.findIndex((a) => a.name === over.card)} owned />
+                    <ArtistCard card={won} />
                   </div>
                 )}
                 <p className="min-w-0 font-display text-xl leading-tight font-extrabold text-balance wrap-anywhere">
-                  {over.card ? `You won the ${over.card} card!` : round.wrong > MISSES ? `No card this time: ${round.wrong} were wrong.` : "You did it, and you already have every card."}
+                  {won ? `You won the ${won.name} card!` : round.wrong > MISSES ? `No card this time: ${round.wrong} were wrong.` : "You did it, and you already have every card."}
                   <span className="mt-2 block font-sans text-base font-bold">+{round.right * POINTS} points</span>
                 </p>
               </div>
@@ -208,7 +209,7 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
             </button>
           ))}
         </div>
-        <p className="mt-3 text-sm text-ink">Every category can win you all {ARTISTS.length} cards. A set you have started goes on when you switch.</p>
+        <p className="mt-3 text-sm text-ink">Every category can win you all {CARDS.length} cards. A set you have started goes on when you switch.</p>
       </GameModal>
 
       {binder && (
@@ -236,7 +237,7 @@ function Progress({ place, misses }: { place: number; misses: number }) {
   return (
     <div
       role="img"
-      aria-label={`Question ${place} of ${SET}, ${Math.max(0, misses)} misses left`}
+      aria-label={`Question ${place} of ${SET}, ${misses === 1 ? "1 miss" : `${Math.max(0, misses)} misses`} left`}
       className="flex items-center gap-1 rounded-full border-2 border-ink bg-panel px-3 py-1 text-ink"
     >
       <b className="mr-1 text-lg tabular-nums">

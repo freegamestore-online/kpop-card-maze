@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ARTISTS, KIND_LABEL } from "../lib/artists";
-import { photoOf } from "../lib/photos";
-import { CardArt } from "./CardArt";
+import type { Card } from "../lib/cards";
+import { CardPicture } from "./CardPicture";
 import { PhotoCredit } from "./PhotoCredit";
 
 const ROUND = "flex size-12 cursor-pointer touch-manipulation items-center justify-center rounded-full border-2 border-white bg-black text-white";
@@ -11,7 +10,7 @@ const ROUND = "flex size-12 cursor-pointer touch-manipulation items-center justi
  * The player's cards over the whole screen, one at a time. The browser does the swiping:
  * the cards sit side by side in a strip that scrolls and stops on a card.
  */
-export function CardDetail({ cards, start, onClose }: { cards: readonly number[]; start: number; onClose: () => void }) {
+export function CardDetail({ cards, start, onClose }: { cards: readonly Card[]; start: number; onClose: () => void }) {
   const [place, setPlace] = useState(start);
   const strip = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -53,9 +52,9 @@ export function CardDetail({ cards, start, onClose }: { cards: readonly number[]
         }}
         className="flex size-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-contain [scrollbar-width:none]"
       >
-        {cards.map((index, i) => (
-          <div key={index} aria-hidden={i !== place} inert={i !== place} className="relative h-full w-full shrink-0 snap-center snap-always overflow-hidden">
-            {Math.abs(i - place) <= 2 && <BigCard index={index} />}
+        {cards.map((card, i) => (
+          <div key={card.id} aria-hidden={i !== place} inert={i !== place} className="relative h-full w-full shrink-0 snap-center snap-always overflow-hidden">
+            {Math.abs(i - place) <= 2 && <BigCard card={card} />}
           </div>
         ))}
       </div>
@@ -94,29 +93,18 @@ export function CardDetail({ cards, start, onClose }: { cards: readonly number[]
   );
 }
 
-/** The whole photo, over a blurred copy of itself that fills the rest of the screen. */
-function BigCard({ index }: { index: number }) {
-  const artist = ARTISTS[index];
-  if (!artist) return null;
-  const photo = photoOf(artist.name);
+/** The photo fills its side of the screen. A group's photo gets a wider frame, so that more members are in it. */
+function BigCard({ card }: { card: Card }) {
+  const wide = !card.member && card.kind !== "solo";
   return (
-    <div className="flex size-full flex-col">
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        {photo ? (
-          <>
-            <img src={photo.src} alt="" draggable={false} className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-xl" />
-            <img src={photo.src} alt={artist.name} draggable={false} className="relative size-full object-contain" />
-          </>
-        ) : (
-          <CardArt index={index} />
-        )}
+    <div className="flex size-full flex-col justify-center landscape:flex-row landscape:items-center">
+      <div className={`flex min-h-0 flex-1 flex-col landscape:h-full ${wide ? "portrait:max-h-[85vw]" : "landscape:max-w-[85vh]"}`}>
+        <CardPicture card={card} />
       </div>
-      <div className="shrink-0 bg-black pt-3 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-center short:pt-1.5 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <h2 className="font-display text-3xl leading-tight font-extrabold wrap-anywhere short:text-xl">{artist.name}</h2>
-        <p className="mt-1 text-base short:mt-0 short:text-sm">
-          {KIND_LABEL[artist.kind]}, debut {artist.debut}. Known for “{artist.song}”.
-        </p>
-        <p className="mt-2 text-xs select-text short:mt-0.5">{photo ? <PhotoCredit credit={photo.credit} /> : "Original drawn art."}</p>
+      <div className="shrink-0 pt-3 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-center landscape:max-h-full landscape:w-1/2 landscape:overflow-y-auto landscape:pt-0 landscape:pr-[calc(4.5rem+env(safe-area-inset-right))] landscape:pb-0 landscape:pl-4 landscape:text-left lg:landscape:w-2/5">
+        <h2 className="font-display text-3xl leading-tight font-extrabold wrap-anywhere short:text-xl">{card.name}</h2>
+        <p className="mt-1 text-base short:text-sm">{card.about}</p>
+        <p className="mt-2 text-xs select-text short:mt-1">{card.photo ? <PhotoCredit credit={card.photo.credit} /> : "Original drawn art."}</p>
       </div>
     </div>
   );

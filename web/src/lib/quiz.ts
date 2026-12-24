@@ -1,4 +1,5 @@
 import { ARTISTS } from "./artists";
+import { CARDS } from "./cards";
 import { type Level, type Question, QUESTIONS } from "./questions";
 
 /** Questions in a set. */
@@ -40,7 +41,7 @@ export interface Round {
 }
 
 export interface Save {
-  /** Names of the artists whose cards are in the binder. Their number is the score. */
+  /** Ids of the cards in the binder. Their number is the score. */
   cards: string[];
   /** Earned with right answers, for the player to spend. They don't count as score. */
   points: number;
@@ -127,7 +128,7 @@ export function answer(save: Save, question: Question, choice: string | null, ra
   const before = save.round ?? NEW_ROUND;
   const round = right ? { ...before, right: before.right + 1 } : { ...before, wrong: before.wrong + 1 };
   const ended = round.right + round.wrong >= SET;
-  const left = ARTISTS.map((a) => a.name).filter((n) => !save.cards.includes(n));
+  const left = CARDS.map((c) => c.id).filter((id) => !save.cards.includes(id));
   const card = ended && round.wrong <= MISSES && left.length > 0 ? pick(left, random) : null;
   const next: Save = {
     ...save,

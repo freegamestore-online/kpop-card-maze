@@ -1,7 +1,7 @@
 import { GameShell, GameTopbar } from "@freegamestore/games";
 import { useEffect, useState } from "react";
 import { Quiz } from "./components/Quiz";
-import { ARTISTS } from "./lib/artists";
+import { CARDS } from "./lib/cards";
 import { LIMIT, MISSES, POINTS, SET, SKIPS } from "./lib/quiz";
 import { loadSave, storeSave } from "./lib/save";
 
@@ -18,12 +18,12 @@ export default function App() {
           rules={
             <div className="space-y-3">
               <p>
-                Play sets of {SET} questions. Get at most {MISSES} wrong and the set wins you a card. Every right answer earns {POINTS} points, with or without a card.
+                Play sets of {SET} questions. Get at most {MISSES} wrong and the set wins you a card of a group, a soloist or one member. Every right answer earns {POINTS} points, with or without a card.
               </p>
               <p>You have {LIMIT / 1000} seconds for each question. Then it goes away and counts as wrong. The clock runs on while you read this or leave the page.</p>
               <p>You can skip {SKIPS} questions in each set. You get another one instead, so a set always has {SET} answers.</p>
               <p>Between questions, open your binder or tap the category to choose new bands, songs, members and more.</p>
-              <p>Your score is the number of cards you have, out of {ARTISTS.length}. The questions get harder as it grows, and you never lose a card.</p>
+              <p>Your score is the number of cards you have, out of {CARDS.length}. The questions get harder as it grows, and you never lose a card.</p>
               <p>On a keyboard, press 1 to 4 to answer, S to skip and Enter to go on.</p>
             </div>
           }
@@ -46,11 +46,11 @@ export default function App() {
 
 function Score({ cards }: { cards: number }) {
   return (
-    <span role="img" aria-label={`${cards} of ${ARTISTS.length} cards collected`} className="inline-flex items-center gap-1">
+    <span role="img" aria-label={`${cards} of ${CARDS.length} cards collected`} className="inline-flex items-center gap-1">
       <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-2">
         <path d="M9 3h10a1 1 0 011 1v14a1 1 0 01-1 1H9a1 1 0 01-1-1V4a1 1 0 011-1zM5 6v15h11" strokeLinejoin="round" />
       </svg>
-      {cards}/{ARTISTS.length}
+      {cards}/{CARDS.length}
     </span>
   );
 }
