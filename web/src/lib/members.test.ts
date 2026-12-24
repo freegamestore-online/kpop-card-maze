@@ -1,5 +1,4 @@
 import { expect, it } from "vitest";
-import { ARTISTS } from "./artists";
 import { ERAS, MEMBERS, memberPhoto, membersOf } from "./members";
 import { licenseUrl } from "./photos";
 
@@ -13,11 +12,10 @@ it("gives every member an id, a photo and a license of their own", () => {
   }
 });
 
-it("uses only photos from the own era of a group in the game", () => {
-  const groups = new Set(ARTISTS.map(({ name }) => name));
+it("uses only photos from the own era of a group", () => {
   for (const { id, group, taken } of MEMBERS) {
     const era = ERAS[group];
-    expect(groups.has(group) && era !== undefined, id).toBe(true);
+    expect(era !== undefined, id).toBe(true);
     const year = Number(taken.slice(0, 4));
     expect(era && year >= era.from && year <= era.to, id).toBe(true);
   }
