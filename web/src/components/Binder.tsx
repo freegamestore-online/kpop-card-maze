@@ -15,7 +15,6 @@ const TABS: readonly { id: Tab; label: string }[] = [
   { id: "member", label: "Members" },
   { id: "girl", label: "Girl groups" },
   { id: "boy", label: "Boy groups" },
-  { id: "mixed", label: "Mixed" },
 ];
 
 const VIEWS = [

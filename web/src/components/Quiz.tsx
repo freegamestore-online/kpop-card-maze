@@ -263,11 +263,10 @@ function Progress({ place, misses }: { place: number; misses: number }) {
       <b className="mr-1 text-lg tabular-nums">
         {place}/{SET}
       </b>
-      {Array.from({ length: MISSES }, (_, i) => (
-        <svg key={i} viewBox="0 0 24 24" aria-hidden="true" className={`size-5 stroke-2 sm:size-6 ${i < misses ? "fill-accent stroke-accent" : "fill-line stroke-muted"}`}>
-          <path d="M12 20.5C5 15 3 12 3 8.5a4.7 4.7 0 019-2 4.7 4.7 0 019 2c0 3.5-2 6.5-9 12z" strokeLinejoin="round" />
-        </svg>
-      ))}
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={`size-5 stroke-2 sm:size-6 ${misses > 0 ? "fill-accent stroke-accent" : "fill-line stroke-muted"}`}>
+        <path d="M12 20.5C5 15 3 12 3 8.5a4.7 4.7 0 019-2 4.7 4.7 0 019 2c0 3.5-2 6.5-9 12z" strokeLinejoin="round" />
+      </svg>
+      <b className="text-lg tabular-nums">{Math.max(0, misses)}</b>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { type Level, type Question, QUESTIONS } from "./questions";
 export const SET = 15;
 
 /** Wrong answers a set may have and still win its card. */
-export const MISSES = 3;
+export const MISSES = 5;
 
 /** Questions a player may swap for another one in each set. */
 export const SKIPS = 2;
@@ -25,7 +25,7 @@ export const CATEGORIES = [
   { id: "new", label: "New bands", hint: "Debut in 2020 or later" },
   { id: "tens", label: "2010s bands", hint: "Debut from 2010 to 2019" },
   { id: "songs", label: "Songs", hint: "Who sang it, debut songs" },
-  { id: "members", label: "Members", hint: "Leaders, line-ups" },
+  { id: "members", label: "Members", hint: "Youngest, leaders, who is where" },
   { id: "fans", label: "Fan names", hint: "What fans call themselves" },
   { id: "facts", label: "Facts", hint: "Labels, shows, meanings" },
 ] as const;
@@ -66,10 +66,9 @@ type Random = () => number;
 
 /** The more cards, the harder the mix. */
 const LEVELS: readonly (readonly [below: number, levels: readonly Level[]])[] = [
-  [5, [1, 1, 1, 2]],
-  [15, [1, 1, 2, 2, 2, 2, 2, 3]],
-  [30, [2, 3]],
-  [Number.POSITIVE_INFINITY, [2, 3, 3, 3]],
+  [10, [1, 1, 1, 2]],
+  [30, [1, 1, 2]],
+  [Number.POSITIVE_INFINITY, [1, 2, 2, 2, 3]],
 ];
 
 /** How often "Everything" asks about each era. Questions about no single act have none. */

@@ -3,8 +3,9 @@ import { ARTISTS } from "./artists";
 import { CARDS, findCard } from "./cards";
 import { MEMBERS } from "./members";
 
-it("has one card for each act and each member, all with a photo", () => {
-  expect(CARDS.length).toBe(ARTISTS.length + MEMBERS.length);
+it("has one card for each act and each of its members, all with a photo", () => {
+  const members = MEMBERS.filter((m) => ARTISTS.some((a) => a.name === m.group));
+  expect(CARDS.length).toBe(ARTISTS.length + members.length);
   expect(new Set(CARDS.map((c) => c.id)).size).toBe(CARDS.length);
   expect(CARDS.filter((c) => !c.photo)).toEqual([]);
 });
