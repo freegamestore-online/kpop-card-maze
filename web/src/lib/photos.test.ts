@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 import { ARTISTS } from "./artists";
-import { CREDITS } from "./credits";
 import { licenseUrl, photoOf, photoSlug, sourceUrl } from "./photos";
 
 it("gives every artist a photo file name of its own", () => {
@@ -9,12 +8,10 @@ it("gives every artist a photo file name of its own", () => {
   expect(slugs.every((slug) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))).toBe(true);
 });
 
-it("credits only real cards, each with a photo and a license we know", () => {
-  const names = new Set(ARTISTS.map(({ name }) => name));
-  for (const [name, credit] of Object.entries(CREDITS)) {
-    expect(names.has(name), name).toBe(true);
-    expect(photoOf(name), name).not.toBeNull();
-    expect(credit.license === "Public domain" || licenseUrl(credit.license) !== null, name).toBe(true);
+it("has a photo for every card, with a license we know", () => {
+  for (const { name } of ARTISTS) {
+    const license = photoOf(name)?.credit.license ?? "";
+    expect(license === "Public domain" || licenseUrl(license) !== null, name).toBe(true);
   }
 });
 

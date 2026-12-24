@@ -1,14 +1,12 @@
 import { GameButton, GameConfirm, GameModal } from "@freegamestore/games";
 import { useState } from "react";
 import { ARTISTS, KIND_LABEL, type Kind } from "../lib/artists";
-import { CREDITS } from "../lib/credits";
 import { photoOf } from "../lib/photos";
+import { MISSES, SET } from "../lib/quiz";
 import { ArtistCard } from "./ArtistCard";
 import { CardDetail } from "./CardDetail";
 import { CardPicture } from "./CardPicture";
 import { PhotoCredit } from "./PhotoCredit";
-
-const CREDITED = Object.entries(CREDITS).filter(([name]) => photoOf(name));
 
 const TABS: readonly { id: Kind | "all"; label: string }[] = [
   { id: "all", label: "All" },
@@ -46,6 +44,11 @@ export function Binder({ cards, view, onView, onClose, onReset }: Props) {
     .sort((a, b) => Number(b.owned) - Number(a.owned) || a.artist.debut - b.artist.debut);
   // The player's own cards come first, so a card has the same place in both.
   const mine = shown.filter(({ owned }) => owned);
+  // Only of cards the player has: the others are still a surprise.
+  const credited = ARTISTS.flatMap(({ name }) => {
+    const photo = cards.includes(name) ? photoOf(name) : null;
+    return photo ? [{ name, credit: photo.credit }] : [];
+  });
   return (
     <section aria-label="Your binder" className="absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-panel p-4 text-ink">
       <div className="mx-auto max-w-4xl">
@@ -112,11 +115,13 @@ export function Binder({ cards, view, onView, onClose, onReset }: Props) {
             ))}
           </ul>
         ) : (
-          <p className="py-6 text-center">You have no cards here yet. Three right answers in a row win one.</p>
+          <p className="py-6 text-center">
+            You have no cards here yet. A set of {SET} questions with at most {MISSES} wrong wins one.
+          </p>
         )}
         <p className="my-4 text-sm text-muted">Tap a card to see it full screen, then swipe to the next one. Your binder is saved in this browser only.</p>
         <div className="flex flex-wrap gap-2">
-          {CREDITED.length > 0 && (
+          {credited.length > 0 && (
             <GameButton size="sm" variant="secondary" onClick={() => setCredits(true)}>
               Photo credits
             </GameButton>
@@ -144,7 +149,7 @@ export function Binder({ cards, view, onView, onClose, onReset }: Props) {
       {open !== null && <CardDetail cards={mine.map(({ index }) => index)} start={open} onClose={() => setOpen(null)} />}
       <GameModal open={credits} onClose={() => setCredits(false)} title="Photo credits">
         <ul className="space-y-3 text-xs text-ink select-text">
-          {CREDITED.map(([name, credit]) => (
+          {credited.map(({ name, credit }) => (
             <li key={name}>
               <b className="block text-sm">{name}</b>
               <PhotoCredit credit={credit} />

@@ -3,15 +3,18 @@ import { CardPicture } from "./CardPicture";
 
 const FRAME = "flex aspect-5/7 w-full flex-col overflow-hidden rounded-xl border-2 border-ink bg-panel text-ink";
 
-/** With `onOpen`, an owned card is a button that opens it up close. */
+/** With `onOpen`, an owned card is a button that opens it up close. A card that isn't owned gives nothing away. */
 export function ArtistCard({ index, owned, onOpen }: { index: number; owned: boolean; onOpen?: () => void }) {
   const artist = ARTISTS[index];
   if (!artist) return null;
   if (!owned) {
     return (
-      <div className="flex aspect-5/7 flex-col items-center justify-center rounded-xl border-2 border-dashed border-muted p-2 text-center text-xs text-muted">
-        <span>{KIND_LABEL[artist.kind]}</span>
-        <span>Debut {artist.debut}</span>
+      <div
+        role="img"
+        aria-label="Card not won yet"
+        className="flex aspect-5/7 items-center justify-center rounded-xl border-2 border-dashed border-muted font-display text-4xl font-extrabold text-muted"
+      >
+        ?
       </div>
     );
   }

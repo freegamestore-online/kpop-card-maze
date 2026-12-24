@@ -2,6 +2,7 @@ import { GameShell, GameTopbar } from "@freegamestore/games";
 import { useEffect, useState } from "react";
 import { Quiz } from "./components/Quiz";
 import { ARTISTS } from "./lib/artists";
+import { LIMIT, MISSES, POINTS, SET, SKIPS } from "./lib/quiz";
 import { loadSave, storeSave } from "./lib/save";
 
 export default function App() {
@@ -16,11 +17,13 @@ export default function App() {
           stats={[{ label: "Cards", value: <Score cards={save.cards.length} />, accent: true }]}
           rules={
             <div className="space-y-3">
-              <p>Pick the right answer to each K-pop question. Three right answers in a row win an artist card.</p>
-              <p>Keep the streak going and every right answer after that wins another card. A wrong answer ends the streak, but you never lose a card.</p>
-              <p>Tap the category above the question to choose new bands, old bands, songs and more.</p>
-              <p>Tap Skip to pass on a question. A skip never wins a card, and it takes one star off your streak.</p>
-              <p>The number of cards you have is your score, out of {ARTISTS.length}. The questions get harder as it grows.</p>
+              <p>
+                Play sets of {SET} questions. Get at most {MISSES} wrong and the set wins you a card. Every right answer earns {POINTS} points, with or without a card.
+              </p>
+              <p>You have {LIMIT / 1000} seconds for each question. Then it goes away and counts as wrong. The clock runs on while you read this or leave the page.</p>
+              <p>You can skip {SKIPS} questions in each set. You get another one instead, so a set always has {SET} answers.</p>
+              <p>Between questions, open your binder or tap the category to choose new bands, songs, members and more.</p>
+              <p>Your score is the number of cards you have, out of {ARTISTS.length}. The questions get harder as it grows, and you never lose a card.</p>
               <p>On a keyboard, press 1 to 4 to answer, S to skip and Enter to go on.</p>
             </div>
           }
@@ -30,7 +33,7 @@ export default function App() {
               <a className="text-accent underline" href="https://freegamestore.online">
                 FreeGameStore
               </a>
-              . It is not connected to any artist or label. Card photos come from Wikimedia Commons; their credits and licenses are in the binder, under Photo credits.
+              . It is not connected to any artist or label. Card photos come from Wikimedia Commons; the credits and licenses of your cards are in the binder, under Photo credits.
             </p>
           }
         />

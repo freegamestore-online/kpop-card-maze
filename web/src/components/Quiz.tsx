@@ -2,16 +2,26 @@ import { Confetti, GameButton, GameModal, useGameSounds } from "@freegamestore/g
 import { useEffect, useRef, useState } from "react";
 import { ARTISTS } from "../lib/artists";
 import type { Question } from "../lib/questions";
-import { answer, CATEGORIES, type Category, findQuestion, openCategory, type Save, shuffle, skip, STREAK } from "../lib/quiz";
+import { answer, CATEGORIES, findQuestion, LIMIT, MISSES, NEW_ROUND, openCategory, POINTS, type Round, type Save, SET, shuffle, skip, start } from "../lib/quiz";
 import { ArtistCard } from "./ArtistCard";
 import { Binder, type View } from "./Binder";
+import { Clock } from "./Clock";
 
 interface Turn {
   question: Question;
   options: string[];
-  /** The answer the player tapped, or null while the question is open. */
+  /** Set once the question is over: answered, or out of time. */
+  over: Outcome | null;
+}
+
+interface Outcome {
+  /** The answer the player tapped, or null if there is none. */
   choice: string | null;
-  /** The card this answer won. */
+  /** The set, with this answer in it. */
+  round: Round;
+  /** This was the last question of the set. */
+  ended: boolean;
+  /** The card the set won. */
   card: string | null;
 }
 
@@ -19,119 +29,139 @@ function deal(save: Save): Turn {
   const text = save.now[save.category];
   const question = text && findQuestion(text);
   if (!question) throw new Error(`Unknown question: ${text}`);
-  return { question, options: shuffle([question.right, ...question.wrong]), choice: null, card: null };
+  return { question, options: shuffle([question.right, ...question.wrong]), over: null };
 }
 
-const STAR = "M12 2l3 6.6 7 .8-5.2 4.9 1.4 7L12 17.8 5.8 21.3l1.4-7L2 9.4l7-.8z";
-
-const CHIP = "flex min-h-11 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border-2 border-ink px-3 text-sm font-bold active:scale-[0.98] short:min-h-9";
+const CHIP = "flex min-h-11 items-center gap-1.5 rounded-full border-2 px-3 text-sm font-bold short:min-h-9";
+const CHIP_BUTTON = `${CHIP} cursor-pointer touch-manipulation border-ink active:scale-[0.98]`;
 
 export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => void }) {
-  const [turn, setTurn] = useState(() => deal(save));
+  /** The question on screen, or null while the quiz waits for the player to start. */
+  const [turn, setTurn] = useState(() => (save.due === null ? null : deal(save)));
   const [binder, setBinder] = useState(false);
   const [view, setView] = useState<View>("grid");
   const [picking, setPicking] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
-  const foot = useRef<HTMLDivElement>(null);
+  /** Holds the button that brings the next question. */
+  const go = useRef<HTMLDivElement>(null);
   const sounds = useGameSounds();
-  const { question, options, choice, card } = turn;
-  const answered = choice !== null;
-  const complete = save.cards.length === ARTISTS.length;
+  /** While a question is open, everything that could cover it is out of reach, and its clock never stops. */
+  const open = turn !== null && turn.over === null;
+  const over = turn?.over ?? null;
+  const round = over?.round ?? save.round ?? NEW_ROUND;
+  const asked = round.right + round.wrong;
+  const category = CATEGORIES.find((c) => c.id === save.category)?.label;
 
-  function choose(option: string) {
-    if (answered) return;
-    const result = answer(save, question, option);
-    setSave(result.save);
-    setTurn({ ...turn, choice: option, card: result.card });
-    if (result.card) sounds.playLevelUp();
-    else if (option === question.right) sounds.playScore();
+  function finish(choice: string | null) {
+    if (!turn || turn.over) return;
+    const { save: next, ...outcome } = answer(save, turn.question, choice);
+    setSave(next);
+    setTurn({ ...turn, over: { choice, ...outcome } });
+    if (outcome.card) sounds.playLevelUp();
+    else if (choice === turn.question.right) sounds.playScore();
     else sounds.playError();
   }
 
-  /** Saves the change and shows the question that is waiting in it. */
-  function goTo(next: Save) {
+  /** A tap that lands after the time is up comes too late, even if the clock hasn't noticed yet. */
+  const choose = (option: string) => finish(save.due !== null && Date.now() < save.due ? option : null);
+
+  function show(next: Save) {
     setSave(next);
     setTurn(deal(next));
   }
 
-  function pickCategory(category: Category) {
-    setPicking(false);
-    if (category !== save.category) goTo(openCategory(save, category));
-  }
+  const pass = () => turn && open && round.skips > 0 && show(skip(save, turn.question));
 
   useEffect(() => {
-    if (answered || binder || picking) return;
+    if (!turn || !open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const option = options[Number(e.key) - 1];
+      const option = turn.options[Number(e.key) - 1];
       if (option) choose(option);
-      else if (e.key.toLowerCase() === "s") goTo(skip(save, question));
+      else if (e.key.toLowerCase() === "s") pass();
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   });
 
-  // The tapped answer is disabled now, so Enter should go on to the next question.
+  // Enter should start the quiz, and go on once a question is over, unless the player is in a panel of the top bar.
   useEffect(() => {
-    if (answered) foot.current?.querySelector("button")?.focus();
-  }, [answered]);
+    const at = document.activeElement;
+    if (!open && (at === document.body || stage.current?.contains(at))) go.current?.querySelector("button")?.focus();
+  }, [open]);
 
   // On a screen that is too short for everything, a new question starts at the top.
   useEffect(() => {
     if (stage.current) stage.current.scrollTop = 0;
-  }, [question]);
+  }, [turn?.question]);
 
   // Nothing here may shrink below its own text: what doesn't fit makes the stage scroll.
   return (
     <div className="absolute inset-0 overflow-hidden bg-stage">
-      {card && <Confetti />}
+      {over?.card && <Confetti />}
       <div ref={stage} className="absolute inset-0 flex overflow-y-auto overscroll-contain p-3 short:p-2 sm:p-5">
         <div className="relative m-auto grid min-h-[min(100svh-6rem,46rem)] w-full max-w-xl grid-rows-[auto_1fr_auto_auto] gap-2.5 short:min-h-0 short:gap-2 landscape:min-h-[min(100svh-6rem,28rem)] landscape:max-w-5xl landscape:grid-cols-2 landscape:grid-rows-[auto_1fr_auto] landscape:gap-x-4">
-          <div className="flex items-center justify-between gap-3">
-            <Streak count={save.streak} />
-            <GameButton size="sm" onClick={() => setBinder(true)}>
-              Binder
-            </GameButton>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <Progress place={over ? asked : asked + 1} misses={MISSES - round.wrong} />
+            {!open && (
+              <GameButton size="sm" onClick={() => setBinder(true)}>
+                Binder
+              </GameButton>
+            )}
           </div>
 
           <div className="flex flex-col rounded-2xl border-2 border-ink bg-panel p-2 text-ink short:p-1.5">
             <div className="flex shrink-0 items-center justify-between gap-2">
-              <button type="button" onClick={() => setPicking(true)} className={CHIP}>
-                <span className="sr-only">Category: </span>
-                {CATEGORIES.find((c) => c.id === save.category)?.label}
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-3">
-                  <path d="M5 9l7 7 7-7" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-              {!answered && (
-                <button type="button" onClick={() => goTo(skip(save, question))} className={CHIP}>
-                  Skip
+              {open ? (
+                <span className={`${CHIP} border-transparent`}>{category}</span>
+              ) : (
+                <button type="button" onClick={() => setPicking(true)} className={CHIP_BUTTON}>
+                  <span className="sr-only">Category: </span>
+                  {category}
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-3">
+                    <path d="M5 9l7 7 7-7" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              )}
+              {open && save.due !== null && <Clock due={save.due} onOut={() => finish(null)} />}
+              {open && (
+                <button type="button" disabled={round.skips === 0} onClick={pass} className={`${CHIP_BUTTON} disabled:cursor-default disabled:border-line disabled:text-muted`}>
+                  Skip ({round.skips})
                 </button>
               )}
             </div>
             <h2 className="flex flex-1 items-center justify-center px-2 py-1 text-center font-display text-lg leading-tight font-extrabold text-balance min-[380px]:text-xl sm:text-2xl landscape:text-base sm:landscape:text-lg lg:landscape:text-3xl">
-              {question.text}
+              {headline(turn, save.round !== null)}
             </h2>
           </div>
 
           <div className="min-w-0 landscape:col-start-2 landscape:row-span-3 landscape:row-start-1 landscape:self-center">
-            {card ? (
-              <div className="flex min-h-54 items-center justify-center gap-4 rounded-2xl border-2 border-ink bg-panel p-3 text-ink short:min-h-0">
-                <div className="w-32 shrink-0 short:w-24">
-                  <ArtistCard index={ARTISTS.findIndex((a) => a.name === card)} owned />
-                </div>
-                <p className="min-w-0 font-display text-xl leading-tight font-extrabold wrap-anywhere">
-                  {complete ? "That was the last card. Your binder is full!" : `You won the ${card} card!`}
+            {!turn ? (
+              <div ref={go} className={PANE}>
+                <GameButton size="lg" onClick={() => show(start(save))}>
+                  {save.round ? "Go on" : "Start"}
+                </GameButton>
+              </div>
+            ) : over?.ended ? (
+              <div className={PANE}>
+                {over.card && (
+                  <div className="w-32 shrink-0 short:w-24">
+                    <ArtistCard index={ARTISTS.findIndex((a) => a.name === over.card)} owned />
+                  </div>
+                )}
+                <p className="min-w-0 font-display text-xl leading-tight font-extrabold text-balance wrap-anywhere">
+                  {over.card ? `You won the ${over.card} card!` : round.wrong > MISSES ? `No card this time: ${round.wrong} were wrong.` : "You did it, and you already have every card."}
+                  <span className="mt-2 block font-sans text-base font-bold">+{round.right * POINTS} points</span>
                 </p>
               </div>
             ) : (
               <div className="grid gap-2 short:gap-1.5 lg:gap-3">
-                {options.map((option, i) => (
+                {(over && over.choice === null ? [turn.question.right] : turn.options).map((option, i) => (
                   <Answer
                     key={option}
                     place={i + 1}
                     text={option}
-                    state={!answered ? "open" : option === question.right ? "right" : option === choice ? "wrong" : "other"}
+                    state={!over ? "open" : option === turn.question.right ? "right" : option === over.choice ? "wrong" : "other"}
                     onClick={() => choose(option)}
                   />
                 ))}
@@ -140,20 +170,22 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
           </div>
 
           <div
-            ref={foot}
+            ref={turn ? go : undefined}
             className="flex min-h-22 items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-panel px-3 py-2 text-sm leading-snug text-ink landscape:min-h-16 lg:landscape:min-h-22 short:min-h-11 short:py-1"
           >
             <p role="status" className="min-w-0">
-              {answered ? (
+              {turn && over ? (
                 <>
-                  <b className="block text-base">{choice === question.right ? "Right!" : `It was ${question.right}.`}</b>
-                  {question.note ?? (choice === question.right ? toGo(save.streak, complete) : "Your streak starts again.")}
+                  <b className="block text-base">{over.choice === turn.question.right ? "Right!" : `It was ${turn.question.right}.`}</b>
+                  {turn.question.note ?? (over.ended ? `You have ${save.points} points.` : chances(round.wrong))}
                 </>
+              ) : turn || save.round ? (
+                chances(round.wrong)
               ) : (
-                toGo(save.streak, complete)
+                `Every right answer earns ${POINTS} points. You have ${save.points}.`
               )}
             </p>
-            {answered && <GameButton onClick={() => setTurn(deal(save))}>Next</GameButton>}
+            {over && <GameButton onClick={() => show(start(save))}>{over.ended ? "New set" : "Next"}</GameButton>}
           </div>
         </div>
       </div>
@@ -165,7 +197,10 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
               key={id}
               type="button"
               aria-pressed={id === save.category}
-              onClick={() => pickCategory(id)}
+              onClick={() => {
+                setPicking(false);
+                setSave(openCategory(save, id));
+              }}
               className="min-h-16 cursor-pointer touch-manipulation rounded-xl border-2 border-ink px-3 py-2 text-left leading-tight active:scale-[0.98] aria-pressed:bg-ink aria-pressed:text-panel"
             >
               <b className="block text-base">{label}</b>
@@ -173,40 +208,45 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
             </button>
           ))}
         </div>
-        <p className="mt-3 text-sm text-ink">Every category can win you all {ARTISTS.length} cards. Your cards and your streak stay when you switch.</p>
+        <p className="mt-3 text-sm text-ink">Every category can win you all {ARTISTS.length} cards. A set you have started goes on when you switch.</p>
       </GameModal>
 
       {binder && (
-        <Binder
-          cards={save.cards}
-          view={view}
-          onView={setView}
-          onClose={() => setBinder(false)}
-          onReset={() => goTo({ ...save, cards: [], streak: 0 })}
-        />
+        <Binder cards={save.cards} view={view} onView={setView} onClose={() => setBinder(false)} onReset={() => setSave({ ...save, cards: [] })} />
       )}
     </div>
   );
 }
 
-function toGo(streak: number, complete: boolean): string {
-  if (complete) return "You have every card. Keep playing for the fun of it.";
-  const left = STREAK - streak;
-  if (left === STREAK) return `${left} right answers in a row win a card.`;
-  if (left > 1) return `${left} more right answers in a row win a card.`;
-  if (left === 1) return "One more right answer wins a card.";
-  return "Your streak is on. Every right answer wins a card.";
+const PANE = "flex min-h-54 items-center justify-center gap-4 rounded-2xl border-2 border-ink bg-panel p-3 text-ink short:min-h-0";
+
+function headline(turn: Turn | null, going: boolean): string {
+  if (!turn) return going ? "Your set is waiting for you." : `${SET} questions, ${LIMIT / 1000} seconds each. Miss ${MISSES} at most to win a card.`;
+  if (turn.over?.ended) return `${turn.over.round.right} of ${SET} right`;
+  return turn.over?.choice === null ? "Time's up!" : turn.question.text;
 }
 
-function Streak({ count }: { count: number }) {
+function chances(wrong: number): string {
+  if (wrong > MISSES) return "No card this time, but right answers still earn points.";
+  if (wrong === MISSES) return "One more miss and this set wins no card.";
+  return `You can miss ${MISSES - wrong} more and still win the card.`;
+}
+
+function Progress({ place, misses }: { place: number; misses: number }) {
   return (
-    <div role="img" aria-label={`${count} right in a row`} className="flex items-center gap-1 rounded-full border-2 border-ink bg-panel px-3 py-1 text-ink">
-      {Array.from({ length: STREAK }, (_, i) => (
-        <svg key={i} viewBox="0 0 24 24" aria-hidden="true" className={`size-7 stroke-2 ${i < count ? "fill-key stroke-key-ink" : "fill-line stroke-muted"}`}>
-          <path d={STAR} strokeLinejoin="round" />
+    <div
+      role="img"
+      aria-label={`Question ${place} of ${SET}, ${Math.max(0, misses)} misses left`}
+      className="flex items-center gap-1 rounded-full border-2 border-ink bg-panel px-3 py-1 text-ink"
+    >
+      <b className="mr-1 text-lg tabular-nums">
+        {place}/{SET}
+      </b>
+      {Array.from({ length: MISSES }, (_, i) => (
+        <svg key={i} viewBox="0 0 24 24" aria-hidden="true" className={`size-6 stroke-2 ${i < misses ? "fill-accent stroke-accent" : "fill-line stroke-muted"}`}>
+          <path d="M12 20.5C5 15 3 12 3 8.5a4.7 4.7 0 019-2 4.7 4.7 0 019 2c0 3.5-2 6.5-9 12z" strokeLinejoin="round" />
         </svg>
       ))}
-      {count > STREAK && <b className="ml-1 text-lg">x{count}</b>}
     </div>
   );
 }

@@ -1,9 +1,18 @@
 import { ARTISTS } from "./artists";
-import { CATEGORIES, type Category, findQuestion, inCategory, openCategory, type Save } from "./quiz";
+import { CATEGORIES, type Category, findQuestion, inCategory, LIMIT, openCategory, type Round, type Save, SET, SKIPS } from "./quiz";
 
 const KEY = "kpop-card-maze-save";
 
-/** Reads the saved game. Saves from the first version hold only cards, and those are kept. */
+const count = (value: unknown, max = Number.MAX_SAFE_INTEGER) => (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max ? value : 0);
+
+function readRound(raw: unknown): Round | null {
+  if (!raw || typeof raw !== "object") return null;
+  const { right, wrong, skips } = raw as Partial<Record<keyof Round, unknown>>;
+  const round = { right: count(right, SET), wrong: count(wrong, SET), skips: count(skips, SKIPS) };
+  return round.right + round.wrong < SET ? round : null;
+}
+
+/** Reads the saved game. Saves from older versions have fewer fields, and may hold cards of acts that have left the game. */
 export function loadSave(): Save {
   let raw: Partial<Record<keyof Save, unknown>> = {};
   try {
@@ -15,7 +24,7 @@ export function loadSave(): Save {
   const names: readonly unknown[] = Array.isArray(raw.cards) ? raw.cards : [];
   const cards = ARTISTS.map((a) => a.name).filter((n) => names.includes(n));
   const seen = (Array.isArray(raw.seen) ? raw.seen : []).filter((t): t is string => typeof t === "string" && !!findQuestion(t));
-  const streak = typeof raw.streak === "number" && Number.isInteger(raw.streak) && raw.streak > 0 ? raw.streak : 0;
+  const round = readRound(raw.round);
   const category = CATEGORIES.find((c) => c.id === raw.category)?.id ?? "mix";
   // Before there were categories, one text was saved here instead of one for each.
   const waiting: object = typeof raw.now === "string" ? { mix: raw.now } : raw.now && typeof raw.now === "object" ? raw.now : {};
@@ -24,7 +33,9 @@ export function loadSave(): Save {
     const question = findQuestion(String((waiting as Record<string, unknown>)[id]));
     if (question && inCategory(question, id)) now[id] = question.text;
   }
-  return openCategory({ cards, seen, streak, category, now }, category);
+  // A question that was on screen keeps its clock, and never gets more time than a new one.
+  const due = typeof raw.due === "number" && round && now[category] ? Math.min(raw.due, Date.now() + LIMIT) : null;
+  return openCategory({ cards, points: count(raw.points), round, seen, category, now, due }, category);
 }
 
 export function storeSave(save: Save) {

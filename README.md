@@ -1,6 +1,6 @@
 # K-pop Card Maze
 
-Answer K-pop questions and collect 72 artist cards. The number of cards is the score. Players can choose a category, such as new bands or songs, and skip questions. An unofficial fan game.
+Answer K-pop questions and collect artist cards, all from acts that debuted in 2010 or later. The number of cards is the score. Questions come in sets of 15 with 10 seconds for each: at most 3 wrong wins a card, and every right answer earns points. Players can choose a category, such as new bands or songs, and swap two questions in each set. An unofficial fan game.
 
 The questions are in `web/src/lib/questions.ts`. The categories and the rules for winning cards are in `web/src/lib/quiz.ts`.
 

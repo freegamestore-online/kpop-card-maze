@@ -16,15 +16,8 @@ export const KIND_LABEL: Record<Kind, string> = {
 
 const row = (kind: Kind, name: string, debut: number, song: string): Artist => ({ name, kind, debut, song });
 
-/** To add an artist, add a row at the end: card art is derived from the position. */
+/** Only acts that debuted in 2010 or later. To add one, add a row at the end: card art is derived from the position. */
 export const ARTISTS: readonly Artist[] = [
-  row("girl", "S.E.S.", 1997, "I'm Your Girl"),
-  row("girl", "Fin.K.L", 1998, "Eternal Love"),
-  row("girl", "Brown Eyed Girls", 2006, "Abracadabra"),
-  row("girl", "Wonder Girls", 2007, "Nobody"),
-  row("girl", "Girls' Generation", 2007, "Gee"),
-  row("girl", "2NE1", 2009, "I Am the Best"),
-  row("girl", "f(x)", 2009, "Electric Shock"),
   row("girl", "Apink", 2011, "Mr. Chu"),
   row("girl", "EXID", 2012, "Up & Down"),
   row("girl", "MAMAMOO", 2014, "HIP"),
@@ -48,15 +41,6 @@ export const ARTISTS: readonly Artist[] = [
   row("girl", "MEOVV", 2024, "Meow"),
   row("girl", "Hearts2Hearts", 2025, "The Chase"),
   row("girl", "KiiiKiii", 2025, "I Do Me"),
-  row("boy", "Seo Taiji and Boys", 1992, "I Know"),
-  row("boy", "H.O.T.", 1996, "Candy"),
-  row("boy", "Shinhwa", 1998, "Perfect Man"),
-  row("boy", "g.o.d", 1999, "One Candle"),
-  row("boy", "TVXQ!", 2003, "Mirotic"),
-  row("boy", "Super Junior", 2005, "Sorry, Sorry"),
-  row("boy", "BIGBANG", 2006, "Bang Bang Bang"),
-  row("boy", "SHINee", 2008, "Ring Ding Dong"),
-  row("boy", "2PM", 2008, "My House"),
   row("boy", "INFINITE", 2010, "Be Mine"),
   row("boy", "EXO", 2012, "Growl"),
   row("boy", "BTS", 2013, "Dynamite"),
@@ -78,10 +62,6 @@ export const ARTISTS: readonly Artist[] = [
   row("boy", "RIIZE", 2023, "Get a Guitar"),
   row("boy", "TWS", 2024, "Plot Twist"),
   row("boy", "CORTIS", 2025, "What You Want"),
-  row("solo", "BoA", 2000, "No. 1"),
-  row("solo", "PSY", 2001, "Gangnam Style"),
-  row("solo", "Rain", 2002, "Rainism"),
-  row("solo", "IU", 2008, "Good Day"),
   row("solo", "HyunA", 2010, "Bubble Pop!"),
   row("solo", "SUNMI", 2013, "Gashina"),
   row("solo", "TAEMIN", 2014, "Move"),
@@ -89,5 +69,4 @@ export const ARTISTS: readonly Artist[] = [
   row("solo", "CHUNG HA", 2017, "Gotta Go"),
   row("mixed", "AKMU", 2014, "How Can I Love the Heartbreak"),
   row("mixed", "KARD", 2017, "Hola Hola"),
-  row("mixed", "Koyote", 1998, "Pure Love"),
 ];
