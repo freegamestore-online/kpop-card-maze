@@ -1,25 +1,23 @@
 import { ARTISTS } from "./artists";
-import { shuffle } from "./maze";
-
-export interface Save {
-  level: number;
-  /** Names of the artists whose cards are in the binder. */
-  cards: string[];
-}
+import { findQuestion, nextQuestion, type Save } from "./quiz";
 
 const KEY = "kpop-card-maze-save";
-export const EMPTY: Save = { level: 1, cards: [] };
 
+/** Reads the saved game. Saves from the first version hold only cards, and those are kept. */
 export function loadSave(): Save {
+  let raw: Partial<Record<keyof Save, unknown>> = {};
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (!raw || typeof raw !== "object") return EMPTY;
-    const { level, cards } = raw as Partial<Save>;
-    if (!Number.isInteger(level) || (level as number) < 1 || !Array.isArray(cards)) return EMPTY;
-    return { level: level as number, cards: ARTISTS.map((a) => a.name).filter((n) => cards.includes(n)) };
+    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (stored && typeof stored === "object") raw = stored;
   } catch {
-    return EMPTY;
+    // Nothing readable is saved, so this is a new game.
   }
+  const names: readonly unknown[] = Array.isArray(raw.cards) ? raw.cards : [];
+  const cards = ARTISTS.map((a) => a.name).filter((n) => names.includes(n));
+  const seen = (Array.isArray(raw.seen) ? raw.seen : []).filter((t): t is string => typeof t === "string" && !!findQuestion(t));
+  const streak = typeof raw.streak === "number" && Number.isInteger(raw.streak) && raw.streak > 0 ? raw.streak : 0;
+  const now = typeof raw.now === "string" && findQuestion(raw.now) ? raw.now : nextQuestion(cards.length, seen);
+  return { cards, seen, streak, now };
 }
 
 export function storeSave(save: Save) {
@@ -28,10 +26,4 @@ export function storeSave(save: Save) {
   } catch {
     // Storage can be full or blocked; the game still works for this visit.
   }
-}
-
-/** One card for finishing plus one per star, never a duplicate. */
-export function drawCards(owned: readonly string[], stars: number, random: () => number = Math.random): string[] {
-  const left = ARTISTS.map((a) => a.name).filter((n) => !owned.includes(n));
-  return shuffle(left, random).slice(0, 1 + stars);
 }

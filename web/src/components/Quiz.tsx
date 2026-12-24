@@ -1,0 +1,184 @@
+import { Confetti, GameButton, useGameSounds } from "@freegamestore/games";
+import { useEffect, useRef, useState } from "react";
+import { ARTISTS } from "../lib/artists";
+import type { Question } from "../lib/questions";
+import { answer, findQuestion, type Save, shuffle, STREAK } from "../lib/quiz";
+import { ArtistCard } from "./ArtistCard";
+import { Binder } from "./Binder";
+
+interface Turn {
+  question: Question;
+  options: string[];
+  /** The answer the player tapped, or null while the question is open. */
+  choice: string | null;
+  /** The card this answer won. */
+  card: string | null;
+}
+
+function deal(text: string): Turn {
+  const question = findQuestion(text);
+  if (!question) throw new Error(`Unknown question: ${text}`);
+  return { question, options: shuffle([question.right, ...question.wrong]), choice: null, card: null };
+}
+
+const STAR = "M12 2l3 6.6 7 .8-5.2 4.9 1.4 7L12 17.8 5.8 21.3l1.4-7L2 9.4l7-.8z";
+
+export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => void }) {
+  const [turn, setTurn] = useState(() => deal(save.now));
+  const [binder, setBinder] = useState(false);
+  const foot = useRef<HTMLDivElement>(null);
+  const sounds = useGameSounds();
+  const { question, options, choice, card } = turn;
+  const answered = choice !== null;
+  const complete = save.cards.length === ARTISTS.length;
+
+  function choose(option: string) {
+    if (answered) return;
+    const result = answer(save, question, option);
+    setSave(result.save);
+    setTurn({ ...turn, choice: option, card: result.card });
+    if (result.card) sounds.playLevelUp();
+    else if (option === question.right) sounds.playScore();
+    else sounds.playError();
+  }
+
+  useEffect(() => {
+    if (answered || binder) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const option = options[Number(e.key) - 1];
+      if (option) choose(option);
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+
+  // The tapped answer is disabled now, so Enter should go on to the next question.
+  useEffect(() => {
+    if (answered) foot.current?.querySelector("button")?.focus();
+  }, [answered]);
+
+  return (
+    <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-stage p-3 sm:p-5">
+      {card && <Confetti />}
+      <div className="relative grid h-full max-h-[46rem] w-full max-w-xl grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-2.5 landscape:max-h-[28rem] landscape:max-w-5xl landscape:grid-cols-2 landscape:grid-rows-[auto_minmax(0,1fr)_auto] landscape:gap-x-4">
+        <div className="flex items-center justify-between gap-3">
+          <Streak count={save.streak} />
+          <GameButton size="sm" onClick={() => setBinder(true)}>
+            Binder
+          </GameButton>
+        </div>
+
+        <h2 className="flex min-h-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-ink bg-panel px-4 py-2 text-center font-display text-lg leading-tight font-extrabold text-balance text-ink min-[380px]:text-xl sm:text-2xl landscape:text-base sm:landscape:text-lg lg:landscape:text-3xl">
+          {question.text}
+        </h2>
+
+        <div className="min-w-0 landscape:col-start-2 landscape:row-span-3 landscape:row-start-1 landscape:self-center">
+          {card ? (
+            <div className="flex min-h-54 items-center justify-center gap-4 rounded-2xl border-2 border-ink bg-panel p-3 text-ink">
+              <div className="w-32 shrink-0">
+                <ArtistCard index={ARTISTS.findIndex((a) => a.name === card)} owned />
+              </div>
+              <p className="min-w-0 font-display text-xl leading-tight font-extrabold wrap-anywhere">
+                {complete ? "That was the last card. Your binder is full!" : `You won the ${card} card!`}
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-2 lg:gap-3">
+              {options.map((option, i) => (
+                <Answer
+                  key={option}
+                  place={i + 1}
+                  text={option}
+                  state={!answered ? "open" : option === question.right ? "right" : option === choice ? "wrong" : "other"}
+                  onClick={() => choose(option)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div
+          ref={foot}
+          className="flex min-h-22 items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-panel px-3 py-2 text-sm leading-snug text-ink"
+        >
+          <p role="status" className="min-w-0">
+            {answered ? (
+              <>
+                <b className="block text-base">{choice === question.right ? "Right!" : `It was ${question.right}.`}</b>
+                {question.note ?? (choice === question.right ? toGo(save.streak, complete) : "Your streak starts again.")}
+              </>
+            ) : (
+              toGo(save.streak, complete)
+            )}
+          </p>
+          {answered && <GameButton onClick={() => setTurn(deal(save.now))}>Next</GameButton>}
+        </div>
+      </div>
+
+      {binder && (
+        <Binder
+          cards={save.cards}
+          onClose={() => setBinder(false)}
+          onReset={() => {
+            setSave({ ...save, cards: [], streak: 0 });
+            setTurn(deal(save.now));
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function toGo(streak: number, complete: boolean): string {
+  if (complete) return "You have every card. Keep playing for the fun of it.";
+  const left = STREAK - streak;
+  if (left > 1) return `${left} right answers in a row win a card.`;
+  if (left === 1) return "One more right answer wins a card.";
+  return "Your streak is on. Every right answer wins a card.";
+}
+
+function Streak({ count }: { count: number }) {
+  return (
+    <div role="img" aria-label={`${count} right in a row`} className="flex items-center gap-1 rounded-full border-2 border-ink bg-panel px-3 py-1 text-ink">
+      {Array.from({ length: STREAK }, (_, i) => (
+        <svg key={i} viewBox="0 0 24 24" aria-hidden="true" className={`size-7 stroke-2 ${i < count ? "fill-key stroke-key-ink" : "fill-line stroke-muted"}`}>
+          <path d={STAR} strokeLinejoin="round" />
+        </svg>
+      ))}
+      {count > STREAK && <b className="ml-1 text-lg">x{count}</b>}
+    </div>
+  );
+}
+
+const LOOK = {
+  open: { button: "cursor-pointer border-ink active:scale-[0.98]", badge: "bg-key text-key-ink", icon: null },
+  right: { button: "border-success ring-2 ring-success", badge: "bg-success text-paper", icon: "M5 13l5 5 9-11" },
+  wrong: { button: "border-danger ring-2 ring-danger", badge: "bg-danger text-paper", icon: "M6 6l12 12M18 6L6 18" },
+  other: { button: "border-line", badge: "bg-line text-ink", icon: null },
+} as const;
+
+function Answer({ place, text, state, onClick }: { place: number; text: string; state: keyof typeof LOOK; onClick: () => void }) {
+  const { button, badge, icon } = LOOK[state];
+  return (
+    <button
+      type="button"
+      disabled={state !== "open"}
+      onClick={onClick}
+      className={`flex min-h-12 w-full touch-manipulation items-center gap-3 rounded-xl border-2 bg-panel px-3 py-1.5 text-left text-base leading-tight font-bold lg:min-h-16 lg:text-xl ${state === "other" ? "text-muted" : "text-ink"} ${button}`}
+    >
+      <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm ${badge}`}>
+        {icon ? (
+          <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-3">
+            <path d={icon} strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        ) : (
+          place
+        )}
+      </span>
+      <span className="min-w-0">{text}</span>
+      {state === "right" && <span className="sr-only">(right answer)</span>}
+      {state === "wrong" && <span className="sr-only">(your answer, wrong)</span>}
+    </button>
+  );
+}

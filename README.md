@@ -1,3 +1,5 @@
 # K-pop Card Maze
 
-Solve mazes, grab stars and collect 72 K-pop artist cards. An unofficial fan game with original card art.
+Answer K-pop questions and collect 72 artist cards. The number of cards is the score. An unofficial fan game.
+
+The questions are in `web/src/lib/questions.ts`, and the rules for winning cards are in `web/src/lib/quiz.ts`.
