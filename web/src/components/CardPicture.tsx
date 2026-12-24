@@ -18,7 +18,7 @@ export function CardPicture({ index }: { index: number }) {
       onError={() => setBroken(photo.src)}
       className="block min-h-0 w-full flex-1 bg-line object-cover"
       // dynamic: keeps this photo's faces inside the crop
-      style={{ objectPosition: photo.credit.focus ?? "50% 30%" }}
+      style={{ objectPosition: photo.credit.focus ?? "50% 10%" }}
     />
   );
 }
