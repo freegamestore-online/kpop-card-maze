@@ -15,7 +15,6 @@ const TABS: readonly { id: Tab; label: string }[] = [
   { id: "member", label: "Members" },
   { id: "girl", label: "Girl groups" },
   { id: "boy", label: "Boy groups" },
-  { id: "solo", label: "Soloists" },
   { id: "mixed", label: "Mixed" },
 ];
 
@@ -85,7 +84,7 @@ export function Binder({ cards, view, onView, onClose, onReset }: Props) {
           ))}
         </div>
         {view === "grid" ? (
-          <div className="grid grid-cols-2 gap-3 min-[420px]:grid-cols-3 sm:grid-cols-5">
+          <div className="grid grid-flow-dense grid-cols-2 gap-3 min-[420px]:grid-cols-3 sm:grid-cols-5">
             {mine.map((card, place) => (
               <ArtistCard key={card.id} card={card} onOpen={() => setOpen(place)} />
             ))}
@@ -102,7 +101,7 @@ export function Binder({ cards, view, onView, onClose, onReset }: Props) {
                   onClick={() => setOpen(place)}
                   className="flex w-full cursor-pointer items-center gap-3 rounded-xl border-2 border-ink p-2 text-left"
                 >
-                  <span className="flex size-16 shrink-0 flex-col overflow-hidden rounded-lg">
+                  <span className="relative h-20 w-28 shrink-0">
                     <CardPicture card={card} />
                   </span>
                   <span className="min-w-0 text-sm leading-snug">

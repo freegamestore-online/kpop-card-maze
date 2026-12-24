@@ -20,7 +20,7 @@ export function PhotoCredit({ credit }: { credit: Credit }) {
       <a className={LINK} href={sourceUrl(credit)} target="_blank" rel="noreferrer">
         Wikimedia Commons
       </a>
-      . Resized, and cropped on the card.
+      . Resized, and in some cases cropped.
     </>
   );
 }

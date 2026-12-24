@@ -20,4 +20,5 @@ it("links to the photo's page and its license", () => {
     "https://commons.wikimedia.org/wiki/File:A_%26_B's_(1).jpg",
   );
   expect(licenseUrl("CC BY-SA 2.0")).toBe("https://creativecommons.org/licenses/by-sa/2.0/");
+  expect(licenseUrl("CC BY 2.0 KR")).toBe("https://creativecommons.org/licenses/by/2.0/kr/");
 });

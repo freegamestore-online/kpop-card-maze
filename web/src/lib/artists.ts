@@ -1,4 +1,4 @@
-export type Kind = "girl" | "boy" | "solo" | "mixed";
+export type Kind = "girl" | "boy" | "mixed";
 
 export interface Artist {
   name: string;
@@ -10,13 +10,12 @@ export interface Artist {
 export const KIND_LABEL: Record<Kind, string> = {
   girl: "Girl group",
   boy: "Boy group",
-  solo: "Soloist",
   mixed: "Mixed group",
 };
 
 const row = (kind: Kind, name: string, debut: number, song: string): Artist => ({ name, kind, debut, song });
 
-/** Only acts that debuted in 2010 or later. To add one, add a row at the end: card art is derived from the position. */
+/** Only groups that debuted in 2010 or later, no solo singers. To add one, add a row at the end: card art is derived from the position. */
 export const ARTISTS: readonly Artist[] = [
   row("girl", "Apink", 2011, "Mr. Chu"),
   row("girl", "EXID", 2012, "Up & Down"),
@@ -62,11 +61,6 @@ export const ARTISTS: readonly Artist[] = [
   row("boy", "RIIZE", 2023, "Get a Guitar"),
   row("boy", "TWS", 2024, "Plot Twist"),
   row("boy", "CORTIS", 2025, "What You Want"),
-  row("solo", "HyunA", 2010, "Bubble Pop!"),
-  row("solo", "SUNMI", 2013, "Gashina"),
-  row("solo", "TAEMIN", 2014, "Move"),
-  row("solo", "TAEYEON", 2015, "I"),
-  row("solo", "CHUNG HA", 2017, "Gotta Go"),
   row("mixed", "AKMU", 2014, "How Can I Love the Heartbreak"),
   row("mixed", "KARD", 2017, "Hola Hola"),
 ];

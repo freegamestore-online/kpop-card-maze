@@ -9,12 +9,12 @@ const PALETTES: readonly Palette[] = [
 ];
 const range = (n: number) => [...Array(n).keys()];
 
-/** Original abstract art: six motifs in twelve colourings, so all 72 cards differ. */
+/** Original abstract art, for a card without a photo. */
 export function CardArt({ index }: { index: number }) {
   const [a, p, q] = PALETTES[(index * 5 + Math.floor(index / 6)) % 6] as Palette;
   const [b, c] = Math.floor(index / 36) % 2 ? [q, p] : [p, q];
   return (
-    <svg viewBox="0 0 100 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="block min-h-0 w-full flex-1">
+    <svg viewBox="0 0 100 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="absolute inset-0 size-full">
       <rect width="100" height="110" fill={a} />
       {motif(index, a, b, c)}
     </svg>

@@ -19,7 +19,7 @@ export default function App() {
           rules={
             <div className="space-y-3">
               <p>
-                Play sets of {SET} questions. Get at most {MISSES} wrong and the set wins you a card of a group, a soloist or one member. Every right answer earns {POINTS} points, with or without a card.
+                Play sets of {SET} questions. Get at most {MISSES} wrong and the set wins you a card of a group or one of its members. Every right answer earns {POINTS} points, with or without a card.
               </p>
               <p>You have {LIMIT / 1000} seconds for each question. Then it goes away and counts as wrong. The clock runs on while you read this or leave the page.</p>
               <p>You can skip {SKIPS} questions in each set. You get another one instead, so a set always has {SET} answers.</p>

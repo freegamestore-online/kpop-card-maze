@@ -285,13 +285,7 @@ export const QUESTIONS: readonly Question[] = [
   q("fans", 3, "CORTIS", "What are fans of CORTIS called?", "COER", ["MOA", "ONEDOOR", "Colour"]),
   q("facts", 2, "CORTIS", "CORTIS is on the same label as which group?", "BTS", ["SEVENTEEN", "ENHYPEN", "NCT 127"], "Both are with Big Hit Music."),
 
-  // Soloists and mixed groups
-  q("songs", 2, "SUNMI", "Who sang the 2017 hit \"Gashina\"?", "SUNMI", ["CHUNG HA", "HyunA", "TAEYEON"]),
-  q("fans", 3, "SUNMI", "What are fans of SUNMI called?", "Miya-ne", ["Uaena", "Sunny", "Wonderful"]),
-  q("facts", 3, "TAEMIN", "Which supergroup did TAEMIN join in 2019?", "SuperM", ["WayV", "NCT U", "EXO-CBX"]),
-  q("songs", 3, "TAEYEON", "Which rapper features on TAEYEON's solo debut song \"I\"?", "Verbal Jint", ["Zico", "Dean", "Crush"]),
-  q("members", 2, "CHUNG HA", "Which group did CHUNG HA join through the show Produce 101?", "I.O.I", ["Iz*One", "Wanna One", "Kep1er"]),
-  q("fans", 3, "CHUNG HA", "What are fans of CHUNG HA called?", "Byulharang", ["Uaena", "Miya-ne", "Shawol"]),
+  // Mixed groups
   q("members", 1, "AKMU", "How are the two members of AKMU related?", "Brother and sister", ["Married couple", "Cousins", "Twins"]),
   q("facts", 3, "AKMU", "Which TV contest did AKMU win?", "K-pop Star", ["Superstar K", "The Voice of Korea", "Show Me the Money"]),
   q("fans", 3, "KARD", "What are fans of KARD called?", "Hidden KARD", ["Blackjack", "Wild KARD", "Full House"]),

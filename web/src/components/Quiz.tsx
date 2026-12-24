@@ -149,7 +149,7 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
             ) : over?.ended ? (
               <div className={PANE}>
                 {won && (
-                  <div className="w-32 shrink-0 short:w-24">
+                  <div className={`shrink-0 ${won.member ? "w-32 short:w-20" : "w-1/2"}`}>
                     <ArtistCard card={won} />
                   </div>
                 )}

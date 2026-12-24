@@ -93,12 +93,11 @@ export function CardDetail({ cards, start, onClose }: { cards: readonly Card[]; 
   );
 }
 
-/** The photo fills its side of the screen. A group's photo gets a wider frame, so that more members are in it. */
+/** The whole photo, as large as fits, with its text right by it. */
 function BigCard({ card }: { card: Card }) {
-  const wide = !card.member && card.kind !== "solo";
   return (
     <div className="flex size-full flex-col justify-center landscape:flex-row landscape:items-center">
-      <div className={`flex min-h-0 flex-1 flex-col landscape:h-full ${wide ? "portrait:max-h-[85vw]" : "landscape:max-w-[85vh]"}`}>
+      <div className={`relative min-h-0 flex-1 landscape:h-full ${card.member ? "portrait:max-h-[145vw] landscape:max-w-[85vh]" : "portrait:max-h-[75vw]"}`}>
         <CardPicture card={card} />
       </div>
       <div className="shrink-0 pt-3 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-center landscape:max-h-full landscape:w-1/2 landscape:overflow-y-auto landscape:pt-0 landscape:pr-[calc(4.5rem+env(safe-area-inset-right))] landscape:pb-0 landscape:pl-4 landscape:text-left lg:landscape:w-2/5">

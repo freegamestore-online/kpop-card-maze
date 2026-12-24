@@ -24,8 +24,8 @@ export function photoOf(name: string): Photo | null {
 export const sourceUrl = (credit: Credit): string =>
   `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(credit.file.replaceAll(" ", "_"))}`;
 
-/** "CC BY-SA 2.0" links to its deed. Public domain photos have none. */
+/** "CC BY-SA 2.0" links to its deed, and "CC BY 2.0 KR" to the Korean one. Public domain photos have none. */
 export function licenseUrl(license: string): string | null {
-  const parts = /^CC (BY(?:-SA)?) (\d\.\d)$/.exec(license);
-  return parts ? `https://creativecommons.org/licenses/${parts[1]?.toLowerCase()}/${parts[2]}/` : null;
+  const parts = /^CC (BY(?:-SA)?) (\d\.\d)( KR)?$/.exec(license);
+  return parts ? `https://creativecommons.org/licenses/${parts[1]?.toLowerCase()}/${parts[2]}/${parts[3] ? "kr/" : ""}` : null;
 }
