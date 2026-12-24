@@ -14,12 +14,12 @@ const open = (change) => {
 const show = (round) => () =>
   open((save) => {
     save.category = "songs";
-    save.now.songs = "Which group's \"Up & Down\" became a hit months late, after a fan's video went viral?";
+    save.now.songs = "Who reached number one in Korea with \"Blue Valentine\" in 2025?";
     save.round = round;
     save.due = 1;
   });
 document.querySelector("#long").onclick = show({ right: 3, wrong: 1, skips: 2 });
-document.querySelector("#last").onclick = show({ right: 12, wrong: 2, skips: 0 });
+document.querySelector("#last").onclick = show({ right: 9, wrong: 5, skips: 0 });
 
 // Some cards of each kind, to look at the crops, and then the real ones again.
 const SOME =

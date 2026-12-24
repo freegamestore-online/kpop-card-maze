@@ -99,7 +99,9 @@ function nextQuestion({ cards, seen, category }: Save, random: Random): string {
   const fresh = pool.filter((q) => !seen.includes(q.text));
   if (fresh.length === 0) {
     const old = seen.filter((t) => pool.some((q) => q.text === t));
-    return pick(old.slice(0, Math.ceil(old.length / 2)), random);
+    // Never one from the last set's worth of questions, however small the category.
+    const longAgo = Math.min(Math.ceil(old.length / 2), old.length - SET - SKIPS);
+    return pick(old.slice(0, Math.max(1, longAgo)), random);
   }
   const gap = Math.min(...fresh.map((q) => Math.abs(q.level - level)));
   const fitting = fresh.filter((q) => Math.abs(q.level - level) === gap);
