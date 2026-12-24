@@ -1,24 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
-import { ROUNDS } from "./lib/orbs";
 
-describe("App", () => {
-  beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+});
 
-  it("opens on the start screen", () => {
-    render(<App />);
-    expect(screen.getByRole("button", { name: /^play$/i })).toBeTruthy();
-  });
-
-  it("plays through every orb and shows the result screen", () => {
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^play$/i }));
-    for (let i = 0; i < ROUNDS; i++) {
-      fireEvent.click(screen.getByRole("button", { name: /^orb \d+ of/i }));
-    }
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /play again/i })).toBeTruthy();
-    expect(Number(localStorage.getItem("K-pop Card Maze-best"))).toBeGreaterThan(0);
-  });
+it("opens straight on the maze and shows saved cards in the binder", () => {
+  localStorage.setItem("kpop-card-maze-save", JSON.stringify({ level: 4, cards: ["IU", "not an artist"] }));
+  render(<App />);
+  expect(screen.getByRole("img", { name: /^maze/i })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Binder" }));
+  expect(screen.getByText("1 of 72 cards")).toBeTruthy();
+  expect(screen.getByText("IU")).toBeTruthy();
 });
