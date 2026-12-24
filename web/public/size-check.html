@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Size check</title>
+    <style>
+      body { margin: 8px; font: 14px system-ui, sans-serif; background: #ddd; }
+      main { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+      iframe { display: block; border: 1px solid #000; background: #fff; }
+    </style>
+  </head>
+  <body>
+    <p>Temporary test page: the game at phone sizes. <button id="long">Show the longest question</button></p>
+    <main></main>
+    <script>
+      const sizes = [[320, 480], [320, 568], [375, 553], [390, 664], [360, 420], [667, 320], [844, 340], [568, 260]];
+      const main = document.querySelector("main");
+      for (const [w, h] of sizes) {
+        const box = document.createElement("div");
+        const frame = document.createElement("iframe");
+        frame.width = w;
+        frame.height = h;
+        frame.title = `${w} by ${h}`;
+        frame.src = "/";
+        box.append(frame.title, frame);
+        main.append(box);
+      }
+      document.querySelector("#long").onclick = () => {
+        const key = "kpop-card-maze-save";
+        const save = JSON.parse(localStorage.getItem(key));
+        save.now[save.category] = "Which 2PM song from 2015 climbed back up the charts years later thanks to online videos?";
+        for (const frame of document.querySelectorAll("iframe")) frame.src = "about:blank";
+        setTimeout(() => {
+          localStorage.setItem(key, JSON.stringify(save));
+          for (const frame of document.querySelectorAll("iframe")) frame.src = "/";
+        }, 500);
+      };
+    </script>
+  </body>
+</html>
