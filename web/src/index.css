@@ -4,6 +4,9 @@
 /* Tailwind scans the games SDK build for its class names (@freegamestore/games). */
 @source "../node_modules/@freegamestore/games/dist";
 
+/* Phones with little height left between the browser's bars, and phones on their side. */
+@custom-variant short (@media (max-height: 600px));
+
 /* Token utilities: bg-panel, text-ink, text-muted, border-line, text-accent, text-danger, … */
 @theme inline {
   --color-paper: var(--paper);

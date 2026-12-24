@@ -24,12 +24,13 @@ function deal(save: Save): Turn {
 
 const STAR = "M12 2l3 6.6 7 .8-5.2 4.9 1.4 7L12 17.8 5.8 21.3l1.4-7L2 9.4l7-.8z";
 
-const CHIP = "flex min-h-11 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border-2 border-ink px-3 text-sm font-bold active:scale-[0.98]";
+const CHIP = "flex min-h-11 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border-2 border-ink px-3 text-sm font-bold active:scale-[0.98] short:min-h-9";
 
 export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => void }) {
   const [turn, setTurn] = useState(() => deal(save));
   const [binder, setBinder] = useState(false);
   const [picking, setPicking] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
   const sounds = useGameSounds();
   const { question, options, choice, card } = turn;
@@ -74,77 +75,85 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
     if (answered) foot.current?.querySelector("button")?.focus();
   }, [answered]);
 
-  return (
-    <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-stage p-3 sm:p-5">
-      {card && <Confetti />}
-      <div className="relative grid h-full max-h-[46rem] w-full max-w-xl grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-2.5 landscape:max-h-[28rem] landscape:max-w-5xl landscape:grid-cols-2 landscape:grid-rows-[auto_minmax(0,1fr)_auto] landscape:gap-x-4">
-        <div className="flex items-center justify-between gap-3">
-          <Streak count={save.streak} />
-          <GameButton size="sm" onClick={() => setBinder(true)}>
-            Binder
-          </GameButton>
-        </div>
+  // On a screen that is too short for everything, a new question starts at the top.
+  useEffect(() => {
+    if (stage.current) stage.current.scrollTop = 0;
+  }, [question]);
 
-        <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border-2 border-ink bg-panel p-2 text-ink">
-          <div className="flex shrink-0 items-center justify-between gap-2">
-            <button type="button" onClick={() => setPicking(true)} className={CHIP}>
-              <span className="sr-only">Category: </span>
-              {CATEGORIES.find((c) => c.id === save.category)?.label}
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-3">
-                <path d="M5 9l7 7 7-7" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            {!answered && (
-              <button type="button" onClick={() => goTo(skip(save, question))} className={CHIP}>
-                Skip
+  // Nothing here may shrink below its own text: what doesn't fit makes the stage scroll.
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-stage">
+      {card && <Confetti />}
+      <div ref={stage} className="absolute inset-0 flex overflow-y-auto overscroll-contain p-3 short:p-2 sm:p-5">
+        <div className="relative m-auto grid min-h-[min(100svh-6rem,46rem)] w-full max-w-xl grid-rows-[auto_1fr_auto_auto] gap-2.5 short:min-h-0 short:gap-2 landscape:min-h-[min(100svh-6rem,28rem)] landscape:max-w-5xl landscape:grid-cols-2 landscape:grid-rows-[auto_1fr_auto] landscape:gap-x-4">
+          <div className="flex items-center justify-between gap-3">
+            <Streak count={save.streak} />
+            <GameButton size="sm" onClick={() => setBinder(true)}>
+              Binder
+            </GameButton>
+          </div>
+
+          <div className="flex flex-col rounded-2xl border-2 border-ink bg-panel p-2 text-ink short:p-1.5">
+            <div className="flex shrink-0 items-center justify-between gap-2">
+              <button type="button" onClick={() => setPicking(true)} className={CHIP}>
+                <span className="sr-only">Category: </span>
+                {CATEGORIES.find((c) => c.id === save.category)?.label}
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-3">
+                  <path d="M5 9l7 7 7-7" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </button>
+              {!answered && (
+                <button type="button" onClick={() => goTo(skip(save, question))} className={CHIP}>
+                  Skip
+                </button>
+              )}
+            </div>
+            <h2 className="flex flex-1 items-center justify-center px-2 py-1 text-center font-display text-lg leading-tight font-extrabold text-balance min-[380px]:text-xl sm:text-2xl landscape:text-base sm:landscape:text-lg lg:landscape:text-3xl">
+              {question.text}
+            </h2>
+          </div>
+
+          <div className="min-w-0 landscape:col-start-2 landscape:row-span-3 landscape:row-start-1 landscape:self-center">
+            {card ? (
+              <div className="flex min-h-54 items-center justify-center gap-4 rounded-2xl border-2 border-ink bg-panel p-3 text-ink short:min-h-0">
+                <div className="w-32 shrink-0 short:w-24">
+                  <ArtistCard index={ARTISTS.findIndex((a) => a.name === card)} owned />
+                </div>
+                <p className="min-w-0 font-display text-xl leading-tight font-extrabold wrap-anywhere">
+                  {complete ? "That was the last card. Your binder is full!" : `You won the ${card} card!`}
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-2 short:gap-1.5 lg:gap-3">
+                {options.map((option, i) => (
+                  <Answer
+                    key={option}
+                    place={i + 1}
+                    text={option}
+                    state={!answered ? "open" : option === question.right ? "right" : option === choice ? "wrong" : "other"}
+                    onClick={() => choose(option)}
+                  />
+                ))}
+              </div>
             )}
           </div>
-          <h2 className="flex min-h-0 flex-1 items-center justify-center overflow-hidden px-2 text-center font-display text-lg leading-tight font-extrabold text-balance min-[380px]:text-xl sm:text-2xl landscape:text-base sm:landscape:text-lg lg:landscape:text-3xl">
-            {question.text}
-          </h2>
-        </div>
 
-        <div className="min-w-0 landscape:col-start-2 landscape:row-span-3 landscape:row-start-1 landscape:self-center">
-          {card ? (
-            <div className="flex min-h-54 items-center justify-center gap-4 rounded-2xl border-2 border-ink bg-panel p-3 text-ink">
-              <div className="w-32 shrink-0">
-                <ArtistCard index={ARTISTS.findIndex((a) => a.name === card)} owned />
-              </div>
-              <p className="min-w-0 font-display text-xl leading-tight font-extrabold wrap-anywhere">
-                {complete ? "That was the last card. Your binder is full!" : `You won the ${card} card!`}
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-2 lg:gap-3">
-              {options.map((option, i) => (
-                <Answer
-                  key={option}
-                  place={i + 1}
-                  text={option}
-                  state={!answered ? "open" : option === question.right ? "right" : option === choice ? "wrong" : "other"}
-                  onClick={() => choose(option)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div
-          ref={foot}
-          className="flex min-h-22 items-center landscape:min-h-16 lg:landscape:min-h-22 justify-between gap-3 rounded-2xl border-2 border-ink bg-panel px-3 py-2 text-sm leading-snug text-ink"
-        >
-          <p role="status" className="min-w-0">
-            {answered ? (
-              <>
-                <b className="block text-base">{choice === question.right ? "Right!" : `It was ${question.right}.`}</b>
-                {question.note ?? (choice === question.right ? toGo(save.streak, complete) : "Your streak starts again.")}
-              </>
-            ) : (
-              toGo(save.streak, complete)
-            )}
-          </p>
-          {answered && <GameButton onClick={() => setTurn(deal(save))}>Next</GameButton>}
+          <div
+            ref={foot}
+            className="flex min-h-22 items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-panel px-3 py-2 text-sm leading-snug text-ink landscape:min-h-16 lg:landscape:min-h-22 short:min-h-11 short:py-1"
+          >
+            <p role="status" className="min-w-0">
+              {answered ? (
+                <>
+                  <b className="block text-base">{choice === question.right ? "Right!" : `It was ${question.right}.`}</b>
+                  {question.note ?? (choice === question.right ? toGo(save.streak, complete) : "Your streak starts again.")}
+                </>
+              ) : (
+                toGo(save.streak, complete)
+              )}
+            </p>
+            {answered && <GameButton onClick={() => setTurn(deal(save))}>Next</GameButton>}
+          </div>
         </div>
       </div>
 
@@ -213,7 +222,7 @@ function Answer({ place, text, state, onClick }: { place: number; text: string; 
       type="button"
       disabled={state !== "open"}
       onClick={onClick}
-      className={`flex min-h-12 w-full touch-manipulation items-center gap-3 rounded-xl border-2 bg-panel px-3 py-1.5 text-left text-base leading-tight font-bold lg:min-h-16 lg:text-xl ${state === "other" ? "text-muted" : "text-ink"} ${button}`}
+      className={`flex min-h-12 w-full touch-manipulation items-center gap-3 rounded-xl border-2 bg-panel px-3 py-1.5 text-left text-base leading-tight font-bold short:min-h-11 short:py-1 lg:min-h-16 lg:text-xl ${state === "other" ? "text-muted" : "text-ink"} ${button}`}
     >
       <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm ${badge}`}>
         {icon ? (
