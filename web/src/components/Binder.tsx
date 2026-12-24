@@ -2,7 +2,6 @@ import { GameButton, GameConfirm, GameModal } from "@freegamestore/games";
 import { useState } from "react";
 import { ARTISTS, type Kind } from "../lib/artists";
 import { CREDITS } from "../lib/credits";
-import { removeAllOwnPhotos, useOwnPhotos } from "../lib/ownPhotos";
 import { photoOf } from "../lib/photos";
 import { ArtistCard } from "./ArtistCard";
 import { CardDetail } from "./CardDetail";
@@ -23,8 +22,6 @@ export function Binder({ cards, onClose, onReset }: { cards: readonly string[]; 
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const [credits, setCredits] = useState(false);
-  const [askingPhotos, setAskingPhotos] = useState(false);
-  const ownCount = Object.keys(useOwnPhotos()).length;
   const shown = ARTISTS.map((artist, index) => ({ artist, index, owned: cards.includes(artist.name) }))
     .filter(({ artist }) => tab === "all" || artist.kind === tab)
     .sort((a, b) => Number(b.owned) - Number(a.owned) || a.artist.debut - b.artist.debut);
@@ -64,16 +61,11 @@ export function Binder({ cards, onClose, onReset }: { cards: readonly string[]; 
             <ArtistCard key={index} index={index} owned={owned} onOpen={() => setOpen(index)} />
           ))}
         </div>
-        <p className="my-4 text-sm text-muted">Tap a card to see the whole photo or use your own. Your binder and your photos are saved in this browser only.</p>
+        <p className="my-4 text-sm text-muted">Tap a card to see the whole photo. Your binder is saved in this browser only.</p>
         <div className="flex flex-wrap gap-2">
           {CREDITED.length > 0 && (
             <GameButton size="sm" variant="secondary" onClick={() => setCredits(true)}>
               Photo credits
-            </GameButton>
-          )}
-          {ownCount > 0 && (
-            <GameButton size="sm" variant="danger" onClick={() => setAskingPhotos(true)}>
-              Remove my photos
             </GameButton>
           )}
           {cards.length > 0 && (
@@ -95,19 +87,6 @@ export function Binder({ cards, onClose, onReset }: { cards: readonly string[]; 
           onReset();
         }}
         onCancel={() => setAsking(false)}
-      />
-      <GameConfirm
-        open={askingPhotos}
-        title="Remove your photos?"
-        message={`This removes ${ownCount === 1 ? "the photo" : `all ${ownCount} photos`} you added. Your cards stay.`}
-        confirmLabel="Remove my photos"
-        cancelLabel="Keep them"
-        variant="danger"
-        onConfirm={() => {
-          setAskingPhotos(false);
-          void removeAllOwnPhotos().catch(() => undefined);
-        }}
-        onCancel={() => setAskingPhotos(false)}
       />
       {open !== null && <CardDetail index={open} onClose={() => setOpen(null)} />}
       <GameModal open={credits} onClose={() => setCredits(false)} title="Photo credits">
