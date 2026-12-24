@@ -1,8 +1,8 @@
-import { Confetti, GameButton, useGameSounds } from "@freegamestore/games";
+import { Confetti, GameButton, GameModal, useGameSounds } from "@freegamestore/games";
 import { useEffect, useRef, useState } from "react";
 import { ARTISTS } from "../lib/artists";
 import type { Question } from "../lib/questions";
-import { answer, findQuestion, type Save, shuffle, STREAK } from "../lib/quiz";
+import { answer, CATEGORIES, type Category, findQuestion, openCategory, type Save, shuffle, skip, STREAK } from "../lib/quiz";
 import { ArtistCard } from "./ArtistCard";
 import { Binder } from "./Binder";
 
@@ -15,17 +15,21 @@ interface Turn {
   card: string | null;
 }
 
-function deal(text: string): Turn {
-  const question = findQuestion(text);
+function deal(save: Save): Turn {
+  const text = save.now[save.category];
+  const question = text && findQuestion(text);
   if (!question) throw new Error(`Unknown question: ${text}`);
   return { question, options: shuffle([question.right, ...question.wrong]), choice: null, card: null };
 }
 
 const STAR = "M12 2l3 6.6 7 .8-5.2 4.9 1.4 7L12 17.8 5.8 21.3l1.4-7L2 9.4l7-.8z";
 
+const CHIP = "flex min-h-11 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border-2 border-ink px-3 text-sm font-bold active:scale-[0.98]";
+
 export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => void }) {
-  const [turn, setTurn] = useState(() => deal(save.now));
+  const [turn, setTurn] = useState(() => deal(save));
   const [binder, setBinder] = useState(false);
+  const [picking, setPicking] = useState(false);
   const foot = useRef<HTMLDivElement>(null);
   const sounds = useGameSounds();
   const { question, options, choice, card } = turn;
@@ -42,12 +46,24 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
     else sounds.playError();
   }
 
+  /** Saves the change and shows the question that is waiting in it. */
+  function goTo(next: Save) {
+    setSave(next);
+    setTurn(deal(next));
+  }
+
+  function pickCategory(category: Category) {
+    setPicking(false);
+    if (category !== save.category) goTo(openCategory(save, category));
+  }
+
   useEffect(() => {
-    if (answered || binder) return;
+    if (answered || binder || picking) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const option = options[Number(e.key) - 1];
       if (option) choose(option);
+      else if (e.key.toLowerCase() === "s") goTo(skip(save, question));
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
@@ -69,9 +85,25 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
           </GameButton>
         </div>
 
-        <h2 className="flex min-h-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-ink bg-panel px-4 py-2 text-center font-display text-lg leading-tight font-extrabold text-balance text-ink min-[380px]:text-xl sm:text-2xl landscape:text-base sm:landscape:text-lg lg:landscape:text-3xl">
-          {question.text}
-        </h2>
+        <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border-2 border-ink bg-panel p-2 text-ink">
+          <div className="flex shrink-0 items-center justify-between gap-2">
+            <button type="button" onClick={() => setPicking(true)} className={CHIP}>
+              <span className="sr-only">Category: </span>
+              {CATEGORIES.find((c) => c.id === save.category)?.label}
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-3">
+                <path d="M5 9l7 7 7-7" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            {!answered && (
+              <button type="button" onClick={() => goTo(skip(save, question))} className={CHIP}>
+                Skip
+              </button>
+            )}
+          </div>
+          <h2 className="flex min-h-0 flex-1 items-center justify-center overflow-hidden px-2 text-center font-display text-lg leading-tight font-extrabold text-balance min-[380px]:text-xl sm:text-2xl landscape:text-base sm:landscape:text-lg lg:landscape:text-3xl">
+            {question.text}
+          </h2>
+        </div>
 
         <div className="min-w-0 landscape:col-start-2 landscape:row-span-3 landscape:row-start-1 landscape:self-center">
           {card ? (
@@ -100,7 +132,7 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
 
         <div
           ref={foot}
-          className="flex min-h-22 items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-panel px-3 py-2 text-sm leading-snug text-ink"
+          className="flex min-h-22 items-center landscape:min-h-16 lg:landscape:min-h-22 justify-between gap-3 rounded-2xl border-2 border-ink bg-panel px-3 py-2 text-sm leading-snug text-ink"
         >
           <p role="status" className="min-w-0">
             {answered ? (
@@ -112,18 +144,33 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
               toGo(save.streak, complete)
             )}
           </p>
-          {answered && <GameButton onClick={() => setTurn(deal(save.now))}>Next</GameButton>}
+          {answered && <GameButton onClick={() => setTurn(deal(save))}>Next</GameButton>}
         </div>
       </div>
+
+      <GameModal open={picking} onClose={() => setPicking(false)} title="Pick your questions">
+        <div className="grid grid-cols-2 gap-2 text-ink">
+          {CATEGORIES.map(({ id, label, hint }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={id === save.category}
+              onClick={() => pickCategory(id)}
+              className="min-h-16 cursor-pointer touch-manipulation rounded-xl border-2 border-ink px-3 py-2 text-left leading-tight active:scale-[0.98] aria-pressed:bg-ink aria-pressed:text-panel"
+            >
+              <b className="block text-base">{label}</b>
+              <span className="text-xs">{hint}</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-ink">Every category can win you all {ARTISTS.length} cards. Your cards and your streak stay when you switch.</p>
+      </GameModal>
 
       {binder && (
         <Binder
           cards={save.cards}
           onClose={() => setBinder(false)}
-          onReset={() => {
-            setSave({ ...save, cards: [], streak: 0 });
-            setTurn(deal(save.now));
-          }}
+          onReset={() => goTo({ ...save, cards: [], streak: 0 })}
         />
       )}
     </div>

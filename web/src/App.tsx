@@ -18,8 +18,10 @@ export default function App() {
             <div className="space-y-3">
               <p>Pick the right answer to each K-pop question. Three right answers in a row win an artist card.</p>
               <p>Keep the streak going and every right answer after that wins another card. A wrong answer ends the streak, but you never lose a card.</p>
+              <p>Tap the category above the question to choose new bands, old bands, songs and more.</p>
+              <p>Tap Skip to pass on a question. A skip never wins a card, and it takes one star off your streak.</p>
               <p>The number of cards you have is your score, out of {ARTISTS.length}. The questions get harder as it grows.</p>
-              <p>On a keyboard, press 1 to 4 to answer and Enter to go on.</p>
+              <p>On a keyboard, press 1 to 4 to answer, S to skip and Enter to go on.</p>
             </div>
           }
           about={
