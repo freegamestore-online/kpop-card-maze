@@ -4,7 +4,7 @@ import { ARTISTS } from "../lib/artists";
 import type { Question } from "../lib/questions";
 import { answer, CATEGORIES, type Category, findQuestion, openCategory, type Save, shuffle, skip, STREAK } from "../lib/quiz";
 import { ArtistCard } from "./ArtistCard";
-import { Binder } from "./Binder";
+import { Binder, type View } from "./Binder";
 
 interface Turn {
   question: Question;
@@ -29,6 +29,7 @@ const CHIP = "flex min-h-11 cursor-pointer touch-manipulation items-center gap-1
 export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => void }) {
   const [turn, setTurn] = useState(() => deal(save));
   const [binder, setBinder] = useState(false);
+  const [view, setView] = useState<View>("grid");
   const [picking, setPicking] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
@@ -178,6 +179,8 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
       {binder && (
         <Binder
           cards={save.cards}
+          view={view}
+          onView={setView}
           onClose={() => setBinder(false)}
           onReset={() => goTo({ ...save, cards: [], streak: 0 })}
         />
