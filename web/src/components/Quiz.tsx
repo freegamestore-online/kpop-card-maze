@@ -6,6 +6,7 @@ import { answer, CATEGORIES, findQuestion, LIMIT, MISSES, NEW_ROUND, openCategor
 import { ArtistCard } from "./ArtistCard";
 import { Binder, type View } from "./Binder";
 import { Clock } from "./Clock";
+import { Shop } from "./Shop";
 
 interface Turn {
   question: Question;
@@ -38,7 +39,8 @@ const CHIP_BUTTON = `${CHIP} cursor-pointer touch-manipulation border-ink active
 export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => void }) {
   /** The question on screen, or null while the quiz waits for the player to start. */
   const [turn, setTurn] = useState(() => (save.due === null ? null : deal(save)));
-  const [binder, setBinder] = useState(false);
+  /** What covers the quiz between questions. */
+  const [page, setPage] = useState<"binder" | "shop" | null>(null);
   const [view, setView] = useState<View>("grid");
   const [picking, setPicking] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
@@ -105,9 +107,10 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
           <div className="flex min-h-11 items-center justify-between gap-3">
             <Progress place={over ? asked : asked + 1} misses={MISSES - round.wrong} />
             {!open && (
-              <GameButton size="sm" onClick={() => setBinder(true)}>
-                Binder
-              </GameButton>
+              <div className="flex gap-1.5">
+                <PageButton label="Binder" icon="M5 4h13a1 1 0 011 1v14a1 1 0 01-1 1H5zM9 4v16M12.5 9H16" onClick={() => setPage("binder")} />
+                <PageButton label="Shop" icon="M5 9h14l-1 11H6zM9 11V7a3 3 0 016 0v4" onClick={() => setPage("shop")} />
+              </div>
             )}
           </div>
 
@@ -178,7 +181,7 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
               {turn && over ? (
                 <>
                   <b className="block text-base">{over.choice === turn.question.right ? "Right!" : `It was ${turn.question.right}.`}</b>
-                  {turn.question.note ?? (over.ended ? `You have ${save.points} points.` : chances(round.wrong))}
+                  {turn.question.note ?? (over.ended ? `You have ${save.points} points for the shop.` : chances(round.wrong))}
                 </>
               ) : turn || save.round ? (
                 chances(round.wrong)
@@ -212,10 +215,27 @@ export function Quiz({ save, setSave }: { save: Save; setSave: (save: Save) => v
         <p className="mt-3 text-sm text-ink">Every category can win you all {CARDS.length} cards. A set you have started goes on when you switch.</p>
       </GameModal>
 
-      {binder && (
-        <Binder cards={save.cards} view={view} onView={setView} onClose={() => setBinder(false)} onReset={() => setSave({ ...save, cards: [] })} />
+      {page === "binder" && (
+        <Binder cards={save.cards} view={view} onView={setView} onClose={() => setPage(null)} onReset={() => setSave({ ...save, cards: [] })} />
       )}
+      {page === "shop" && <Shop save={save} setSave={setSave} onClose={() => setPage(null)} />}
     </div>
+  );
+}
+
+/** Small enough that a few of these fit beside the hearts on the narrowest phones. */
+function PageButton({ label, icon, onClick }: { label: string; icon: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex h-11 w-12 cursor-pointer touch-manipulation flex-col items-center justify-center rounded-xl border-2 border-ink bg-panel text-[11px] leading-none font-bold text-ink active:scale-[0.98] sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-2">
+        <path d={icon} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {label}
+    </button>
   );
 }
 
@@ -238,13 +258,13 @@ function Progress({ place, misses }: { place: number; misses: number }) {
     <div
       role="img"
       aria-label={`Question ${place} of ${SET}, ${misses === 1 ? "1 miss" : `${Math.max(0, misses)} misses`} left`}
-      className="flex items-center gap-1 rounded-full border-2 border-ink bg-panel px-3 py-1 text-ink"
+      className="flex items-center gap-0.5 rounded-full border-2 border-ink bg-panel px-2.5 py-1 text-ink sm:gap-1 sm:px-3"
     >
       <b className="mr-1 text-lg tabular-nums">
         {place}/{SET}
       </b>
       {Array.from({ length: MISSES }, (_, i) => (
-        <svg key={i} viewBox="0 0 24 24" aria-hidden="true" className={`size-6 stroke-2 ${i < misses ? "fill-accent stroke-accent" : "fill-line stroke-muted"}`}>
+        <svg key={i} viewBox="0 0 24 24" aria-hidden="true" className={`size-5 stroke-2 sm:size-6 ${i < misses ? "fill-accent stroke-accent" : "fill-line stroke-muted"}`}>
           <path d="M12 20.5C5 15 3 12 3 8.5a4.7 4.7 0 019-2 4.7 4.7 0 019 2c0 3.5-2 6.5-9 12z" strokeLinejoin="round" />
         </svg>
       ))}

@@ -43,8 +43,12 @@ export interface Round {
 export interface Save {
   /** Ids of the cards in the binder. Their number is the score. */
   cards: string[];
-  /** Earned with right answers, for the player to spend. They don't count as score. */
+  /** Earned with right answers, for the player to swap for coins. They don't count as score. */
   points: number;
+  /** Play money for the shop. */
+  coins: number;
+  /** Ids of what the player bought in the shop. */
+  items: string[];
   /** The set being played, or null between sets. */
   round: Round | null;
   /** Texts of the questions already answered or skipped, the longest ago first. */

@@ -1,5 +1,6 @@
 import { CARDS } from "./cards";
 import { CATEGORIES, type Category, findQuestion, inCategory, LIMIT, openCategory, type Round, type Save, SET, SKIPS } from "./quiz";
+import { ITEMS } from "./shop";
 
 const KEY = "kpop-card-maze-save";
 
@@ -21,8 +22,7 @@ export function loadSave(): Save {
   } catch {
     // Nothing readable is saved, so this is a new game.
   }
-  const ids: readonly unknown[] = Array.isArray(raw.cards) ? raw.cards : [];
-  const cards = CARDS.map((c) => c.id).filter((id) => ids.includes(id));
+  const known = (all: readonly { id: string }[], saved: unknown) => all.map((a) => a.id).filter((id) => Array.isArray(saved) && saved.includes(id));
   const seen = (Array.isArray(raw.seen) ? raw.seen : []).filter((t): t is string => typeof t === "string" && !!findQuestion(t));
   const round = readRound(raw.round);
   const category = CATEGORIES.find((c) => c.id === raw.category)?.id ?? "mix";
@@ -35,7 +35,8 @@ export function loadSave(): Save {
   }
   // A question that was on screen keeps its clock, and never gets more time than a new one.
   const due = typeof raw.due === "number" && round && now[category] ? Math.min(raw.due, Date.now() + LIMIT) : null;
-  return openCategory({ cards, points: count(raw.points), round, seen, category, now, due }, category);
+  const owned = { cards: known(CARDS, raw.cards), points: count(raw.points), coins: count(raw.coins), items: known(ITEMS, raw.items) };
+  return openCategory({ ...owned, round, seen, category, now, due }, category);
 }
 
 export function storeSave(save: Save) {

@@ -63,3 +63,16 @@ it("takes the question away when the time is up, and keeps the binder shut until
   expect(screen.getByRole("button", { name: "Binder" })).toBeTruthy();
   vi.useRealTimers();
 });
+
+it("swaps points for coins and buys something with them", () => {
+  localStorage.setItem("kpop-card-maze-save", JSON.stringify({ cards: ["BTS"], points: 125 }));
+  render(<App />);
+  press("Shop");
+  press("Swap for 12 coins");
+  press("Buy Moonlit Laundry for 8 coins");
+  expect(screen.getByText("4 coins")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Buy Moonlit Laundry/ })).toBeNull();
+  press("Buy Mushroom for 12 coins");
+  expect(screen.getByText("4 coins")).toBeTruthy();
+  expect(screen.getByRole("img", { name: `1 of ${CARDS.length} cards collected` })).toBeTruthy();
+});

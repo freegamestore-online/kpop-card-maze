@@ -1,12 +1,13 @@
 import { beforeEach, expect, it } from "vitest";
 import { ARTISTS } from "./artists";
+import { CARDS } from "./cards";
 import { QUESTIONS } from "./questions";
 import { answer, CATEGORIES, type Category, findQuestion, inCategory, LIMIT, MISSES, openCategory, POINTS, type Save, SET, skip, SKIPS, start } from "./quiz";
 import { loadSave, storeSave } from "./save";
 
 beforeEach(() => localStorage.clear());
 
-const fresh = (category: Category = "mix"): Save => openCategory({ cards: [], points: 0, round: null, seen: [], category, now: {}, due: null }, category);
+const fresh = (category: Category = "mix"): Save => openCategory({ cards: [], points: 0, coins: 0, items: [], round: null, seen: [], category, now: {}, due: null }, category);
 const current = (save: Save) => {
   const question = findQuestion(save.now[save.category] ?? "");
   if (!question) throw new Error("no question");
@@ -71,13 +72,13 @@ it("swaps a question for another one, a few times in each set", () => {
 
 it.each(CATEGORIES.map((c) => c.id))("fills the whole binder from %s alone, without a quick repeat", (category) => {
   let save = fresh(category);
-  for (let i = 0; i < ARTISTS.length * SET; i++) {
+  for (let i = 0; i < CARDS.length * SET; i++) {
     expect(inCategory(current(save), category)).toBe(true);
     expect(save.seen.slice(-SET - SKIPS)).not.toContain(current(save).text);
     save = play(save, true);
   }
-  expect(new Set(save.cards).size).toBe(ARTISTS.length);
-  expect(playSet(save, 0).cards.length).toBe(ARTISTS.length);
+  expect(new Set(save.cards).size).toBe(CARDS.length);
+  expect(playSet(save, 0).cards.length).toBe(CARDS.length);
 });
 
 it("keeps the set and the waiting question when the player switches away and back or reloads", () => {
@@ -91,7 +92,7 @@ it("keeps the set and the waiting question when the player switches away and bac
 it("reads saves from older versions, without the cards of acts that have left", () => {
   const { text } = QUESTIONS[0] ?? { text: "" };
   localStorage.setItem("kpop-card-maze-save", JSON.stringify({ cards: ["IU", "BLACKPINK"], streak: 2, seen: [], category: "old", now: { mix: text, old: "Gone?" } }));
-  expect(loadSave()).toEqual({ cards: ["BLACKPINK"], points: 0, round: null, seen: [], category: "mix", now: { mix: text }, due: null });
+  expect(loadSave()).toEqual({ cards: ["BLACKPINK"], points: 0, coins: 0, items: [], round: null, seen: [], category: "mix", now: { mix: text }, due: null });
 });
 
 it("counts running out of time as a wrong answer", () => {

@@ -24,15 +24,20 @@ document.querySelector("#last").onclick = show({ right: 12, wrong: 2, skips: 0 }
 // Some cards of each kind, to look at the crops, and then the real ones again.
 const SOME =
   "Apink,INFINITE,EXO,exo-kai,exo-sehun,BTS,bts-rm,bts-jin,GOT7,TWICE,twice-tzuyu,twice-nayeon,iKON,SEVENTEEN,seventeen-dk,seventeen-vernon,BLACKPINK,blackpink-jisoo,blackpink-rose,KARD,TAEYEON,HyunA,AKMU,Stray Kids,stray-kids-felix,aespa,aespa-winter,IVE,ive-yujin,NewJeans,newjeans-hanni,LE SSERAFIM,le-sserafim-kazuha,BABYMONSTER,CORTIS".split(",");
-document.querySelector("#all").onclick = () =>
-  open((save) => {
-    const kept = localStorage.getItem("size-check-kept");
-    if (kept) {
-      save.cards = JSON.parse(kept);
-      localStorage.removeItem("size-check-kept");
-    } else {
-      localStorage.setItem("size-check-kept", JSON.stringify(save.cards));
-      save.cards = SOME;
-    }
-    save.due = null;
-  });
+/** Lends the game something to look at, and puts the player's own back on the second press. */
+const lend = (button, name, loan) => {
+  document.querySelector(button).onclick = () =>
+    open((save) => {
+      const kept = localStorage.getItem(name);
+      if (kept) {
+        Object.assign(save, JSON.parse(kept));
+        localStorage.removeItem(name);
+      } else {
+        localStorage.setItem(name, JSON.stringify(Object.fromEntries(Object.keys(loan).map((key) => [key, save[key]]))));
+        Object.assign(save, loan);
+      }
+      save.due = null;
+    });
+};
+lend("#all", "size-check-cards", { cards: SOME });
+lend("#coins", "size-check-coins", { points: 1255, coins: 40, items: ["comet", "penguin"] });
